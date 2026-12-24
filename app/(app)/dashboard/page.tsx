@@ -1,56 +1,122 @@
-type Item = { id: number; title: string; category: string; daysLeft: number };
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { AlertTriangle, Bell, Clock3, ShieldCheck } from "lucide-react";
+import { daysLeft, getReminders, getStatus } from "@/lib/sample-data";
 
-const items: Item[] = [
-  { id: 1, title: "Electricity bill", category: "Bill", daysLeft: -2 },
-  { id: 2, title: "Cough syrup", category: "Medicine", daysLeft: -10 },
-  { id: 3, title: "School fee", category: "Fee", daysLeft: 3 },
-  { id: 4, title: "Paracetamol", category: "Medicine", daysLeft: 5 },
-  { id: 5, title: "Passport", category: "Document", daysLeft: 20 },
-  { id: 6, title: "Car insurance", category: "Document", daysLeft: 120 },
-  { id: 7, title: "CNIC", category: "Document", daysLeft: 700 },
-];
+const statusStyle = {
+  expired: { label: "Date passed", chip: "bg-error-container text-error", bar: "bg-error" },
+  soon: { label: "Coming soon", chip: "bg-warning-container text-warning", bar: "bg-amber-500" },
+  safe: { label: "Still safe", chip: "bg-success-container text-success", bar: "bg-success" },
+};
 
 function daysText(d: number) {
   if (d < 0) return `${Math.abs(d)} days ago`;
+  if (d === 0) return "today";
   return `in ${d} days`;
 }
 
-export default function DashboardPage() {
-  const expired = items.filter((i) => i.daysLeft < 0);
-  const soon = items.filter((i) => i.daysLeft >= 0 && i.daysLeft <= 30);
-  const safe = items.filter((i) => i.daysLeft > 30);
+async function DashboardContent() {
+  await connection();
+  const all = getReminders();
+  const counts = {
+    expired: all.filter((r) => getStatus(r.dueDate) === "expired").length,
+    soon: all.filter((r) => getStatus(r.dueDate) === "soon").length,
+    safe: all.filter((r) => getStatus(r.dueDate) === "safe").length,
+  };
+  const upcoming = all
+    .filter((r) => daysLeft(r.dueDate) >= 0)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 5);
+  const max = Math.max(counts.expired, counts.soon, counts.safe, 1);
+  const keys = ["expired", "soon", "safe"] as const;
 
-  const columns = [
-    { title: "Date passed", color: "bg-red-500", list: expired },
-    { title: "Coming soon", color: "bg-amber-500", list: soon },
-    { title: "Still safe", color: "bg-green-600", list: safe },
+  const stats = [
+    { label: "Total reminders", value: all.length, icon: Bell, tone: "bg-secondary-container text-secondary" },
+    { label: "Date passed", value: counts.expired, icon: AlertTriangle, tone: "bg-error-container text-error" },
+    { label: "Coming soon", value: counts.soon, icon: Clock3, tone: "bg-warning-container text-warning" },
+    { label: "Still safe", value: counts.safe, icon: ShieldCheck, tone: "bg-success-container text-success" },
   ];
 
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="mb-6 text-2xl font-bold">Dashboard</h1>
-      <div className="grid gap-4 md:grid-cols-3">
-        {columns.map((col) => (
-          <section
-            key={col.title}
-            className="rounded-xl border bg-white text-gray-900 shadow-sm"
-          >
-            <h2
-              className={`${col.color} rounded-t-xl px-4 py-2 font-semibold text-white`}
-            >
-              {col.title} ({col.list.length})
-            </h2>
-            <ul className="space-y-2 p-4">
-              {col.list.map((item) => (
-                <li key={item.id} className="flex justify-between gap-4 text-sm">
-                  <span>{item.title}</span>
-                  <span className="text-gray-500">{daysText(item.daysLeft)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+    <>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map(({ label, value, icon: Icon, tone }) => (
+          <div key={label} className="rounded-xl border border-outline-variant bg-white p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-on-surface-variant">{label}</p>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${tone}`}>
+                <Icon size={16} />
+              </span>
+            </div>
+            <p className="mt-2 font-display text-3xl font-bold">{value}</p>
+          </div>
         ))}
       </div>
-    </main>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="rounded-xl border border-outline-variant bg-white lg:col-span-2">
+          <h2 className="border-b border-outline-variant px-4 py-3 font-display font-semibold">
+            Upcoming reminders
+          </h2>
+          <ul className="divide-y divide-outline-variant">
+            {upcoming.map((r) => {
+              const s = statusStyle[getStatus(r.dueDate)];
+              return (
+                <li key={r.id} className="flex items-center justify-between px-4 py-3 text-sm">
+                  <div>
+                    <p className="font-medium">{r.title}</p>
+                    <p className="text-xs text-on-surface-variant">
+                      {r.category} - {r.channels.join(" + ")} - {r.recipients} people
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.chip}`}>
+                      {s.label}
+                    </span>
+                    <p className="mt-1 font-mono text-xs text-on-surface-variant">
+                      {daysText(daysLeft(r.dueDate))}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section className="rounded-xl border border-outline-variant bg-white p-4">
+          <h2 className="mb-4 font-display font-semibold">Items by status</h2>
+          <div className="flex h-40 items-end justify-around gap-4">
+            {keys.map((k) => (
+              <div key={k} className="flex flex-1 flex-col items-center gap-2">
+                <span className="font-mono text-sm">{counts[k]}</span>
+                <div
+                  className={`w-full rounded-t-md ${statusStyle[k].bar}`}
+                  style={{ height: `${Math.round((counts[k] / max) * 110) + 4}px` }}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex justify-around text-xs text-on-surface-variant">
+            {keys.map((k) => (
+              <span key={k}>{statusStyle[k].label}</span>
+            ))}
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div>
+        <h1 className="font-display text-2xl font-bold">Welcome back, Muhammad</h1>
+        <p className="text-sm text-on-surface-variant">Here is what needs your attention.</p>
+      </div>
+      <Suspense fallback={<p className="text-sm text-on-surface-variant">Loading...</p>}>
+        <DashboardContent />
+      </Suspense>
+    </div>
   );
 }

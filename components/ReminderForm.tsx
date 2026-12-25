@@ -1,0 +1,225 @@
+﻿"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Mail, MessageSquare, Plus, X, ImagePlus } from "lucide-react";
+
+type Rule = { value: number; unit: "days" | "hours" };
+type Person = { email: string; phone: string };
+
+const categories = ["Document", "Medicine", "Stock", "Bill", "Event"];
+const field =
+  "w-full rounded-lg border border-outline-variant bg-white px-3 py-2 text-sm outline-none transition-shadow focus:border-secondary focus:ring-2 focus:ring-secondary-container";
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-outline-variant bg-white">
+      <h2 className="border-b border-outline-variant px-4 py-3 font-display font-semibold">{title}</h2>
+      <div className="space-y-4 p-4">{children}</div>
+    </section>
+  );
+}
+
+function Label({ text, children }: { text: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-1 text-sm">
+      <span className="font-medium">{text}</span>
+      {children}
+    </label>
+  );
+}
+
+export default function ReminderForm() {
+  const [rules, setRules] = useState<Rule[]>([{ value: 1, unit: "days" }]);
+  const [count, setCount] = useState(1);
+  const [people, setPeople] = useState<Person[]>([{ email: "", phone: "" }]);
+  const [useEmail, setUseEmail] = useState(true);
+  const [useSms, setUseSms] = useState(false);
+  const [photo, setPhoto] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  function changeCount(n: number) {
+    setCount(n);
+    setPeople((prev) => Array.from({ length: n }, (_, i) => prev[i] ?? { email: "", phone: "" }));
+  }
+
+  function setPerson(i: number, key: keyof Person, val: string) {
+    setPeople((prev) => prev.map((p, idx) => (idx === i ? { ...p, [key]: val } : p)));
+  }
+
+  function setRule(i: number, patch: Partial<Rule>) {
+    setRules((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaved(true);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-6">
+      <Card title="1. Reminder details">
+        <Label text="Title">
+          <input required className={field} placeholder="e.g. Electricity bill" />
+        </Label>
+        <Label text="Notes (optional)">
+          <textarea rows={3} className={field} placeholder="Any extra detail" />
+        </Label>
+      </Card>
+
+      <Card title="2. Date and category">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Label text="Date">
+            <input required type="date" className={field} />
+          </Label>
+          <Label text="Time">
+            <input type="time" defaultValue="09:00" className={field} />
+          </Label>
+          <Label text="Category">
+            <select className={field}>
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </Label>
+        </div>
+      </Card>
+
+      <Card title="3. When to remind">
+        <div className="space-y-3">
+          {rules.map((r, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <input
+                type="number"
+                min={1}
+                value={r.value}
+                onChange={(e) => setRule(i, { value: Number(e.target.value) })}
+                className={`${field} max-w-24`}
+              />
+              <select
+                value={r.unit}
+                onChange={(e) => setRule(i, { unit: e.target.value as Rule["unit"] })}
+                className={`${field} max-w-32`}
+              >
+                <option value="days">days</option>
+                <option value="hours">hours</option>
+              </select>
+              <span className="text-sm text-on-surface-variant">before</span>
+              {rules.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setRules((p) => p.filter((_, idx) => idx !== i))}
+                  className="text-on-surface-variant transition-colors hover:text-error"
+                  aria-label="Remove rule"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setRules((p) => [...p, { value: 1, unit: "days" }])}
+          className="flex items-center gap-1 text-sm font-medium text-secondary transition-colors hover:text-primary"
+        >
+          <Plus size={16} /> Add another reminder time
+        </button>
+      </Card>
+
+      <Card title="4. Who to notify">
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => setUseEmail((v) => !v)}
+            className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm transition-colors ${
+              useEmail ? "border-secondary bg-secondary-container text-on-secondary-container" : "border-outline-variant"
+            }`}
+          >
+            <Mail size={16} /> Email
+          </button>
+          <button
+            type="button"
+            onClick={() => setUseSms((v) => !v)}
+            className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm transition-colors ${
+              useSms ? "border-secondary bg-secondary-container text-on-secondary-container" : "border-outline-variant"
+            }`}
+          >
+            <MessageSquare size={16} /> SMS
+          </button>
+        </div>
+        <Label text="How many people?">
+          <select
+            value={count}
+            onChange={(e) => changeCount(Number(e.target.value))}
+            className={`${field} max-w-32`}
+          >
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </Label>
+        <div className="space-y-3">
+          {people.map((p, i) => (
+            <div key={i} className="grid gap-3 sm:grid-cols-2">
+              {useEmail && (
+                <input
+                  type="email"
+                  value={p.email}
+                  onChange={(e) => setPerson(i, "email", e.target.value)}
+                  placeholder={`Person ${i + 1} email`}
+                  className={field}
+                />
+              )}
+              {useSms && (
+                <input
+                  type="tel"
+                  value={p.phone}
+                  onChange={(e) => setPerson(i, "phone", e.target.value)}
+                  placeholder={`Person ${i + 1} phone (+92...)`}
+                  className={field}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card title="5. Photo (optional)">
+        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-outline-variant p-8 text-center text-sm text-on-surface-variant transition-colors hover:border-secondary">
+          <ImagePlus size={24} />
+          <span>{photo || "Click to choose a photo"}</span>
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? "")}
+          />
+        </label>
+      </Card>
+
+      {saved && (
+        <p className="rounded-lg bg-success-container px-4 py-3 text-sm text-success">
+          Form theek hai. Abhi data save nahi hota, database lagne ke baad hoga.
+        </p>
+      )}
+
+      <div className="flex justify-end gap-3">
+        <Link
+          href="/reminders"
+          className="rounded-lg border border-outline-variant px-4 py-2 text-sm transition-colors hover:bg-surface-low"
+        >
+          Cancel
+        </Link>
+        <button
+          type="submit"
+          className="rounded-lg bg-secondary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary"
+        >
+          Save Reminder
+        </button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,66 @@
+﻿"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
+
+const field =
+  "w-full rounded-lg border border-outline-variant bg-white px-3 py-2.5 text-sm outline-none transition-shadow focus:border-secondary focus:ring-2 focus:ring-secondary-container";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [show, setShow] = useState(false);
+
+  return (
+    <div className="w-full max-w-sm">
+      <h2 className="font-display text-2xl font-bold">Welcome back</h2>
+      <p className="mt-1 text-sm text-on-surface-variant">Sign in to see your reminders.</p>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          router.push("/dashboard");
+        }}
+        className="mt-8 space-y-4"
+      >
+        <label className="block space-y-1 text-sm">
+          <span className="font-medium">Email address</span>
+          <input required type="email" placeholder="you@example.com" className={field} />
+        </label>
+        <label className="block space-y-1 text-sm">
+          <span className="font-medium">Password</span>
+          <div className="relative">
+            <input
+              required
+              type={show ? "text" : "password"}
+              placeholder="Your password"
+              className={`${field} pr-10`}
+            />
+            <button
+              type="button"
+              onClick={() => setShow((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-outline transition-colors hover:text-on-surface"
+              aria-label="Show or hide password"
+            >
+              {show ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+        </label>
+        <button
+          type="submit"
+          className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-secondary"
+        >
+          Log in
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-on-surface-variant">
+        Do not have an account?{" "}
+        <Link href="/register" className="font-medium text-secondary hover:underline">
+          Create an account
+        </Link>
+      </p>
+    </div>
+  );
+}

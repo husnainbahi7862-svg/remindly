@@ -12,8 +12,9 @@ export default function RegisterPage() {
   const router = useRouter();
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const password = String(data.get("password"));
@@ -27,7 +28,30 @@ export default function RegisterPage() {
       return;
     }
     setError("");
-    router.push("/verify");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: data.get("name"),
+          email: data.get("email"),
+          phone: data.get("phone"),
+          password,
+        }),
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        setError(out.message || "Kuch ghalat hua.");
+        setLoading(false);
+        return;
+      }
+      sessionStorage.setItem("verifyEmail", String(data.get("email")));
+      router.push("/verify");
+    } catch {
+      setError("Server tak nahi pohancha.");
+      setLoading(false);
+    }
   }
 
   return (
@@ -82,11 +106,12 @@ export default function RegisterPage() {
         {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-error">{error}</p>}
 
         <button
-          type="submit"
-          className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-secondary"
-        >
-          Create account
-        </button>
+  type="submit"
+  className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-secondary"
+  disabled={loading}
+>
+  {loading ? "Sending code..." : "Create account"}
+</button>
       </form>
 
       <p className="mt-6 text-center text-sm text-on-surface-variant">
@@ -98,4 +123,7 @@ export default function RegisterPage() {
     </div>
   );
 }
+
+
+
 

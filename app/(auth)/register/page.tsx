@@ -27,7 +27,7 @@ export default function RegisterPage() {
       return;
     }
     setError("");
-    router.push("/dashboard");
+    router.push("/verify");
   }
 
   return (
@@ -98,3 +98,4 @@ export default function RegisterPage() {
     </div>
   );
 }
+

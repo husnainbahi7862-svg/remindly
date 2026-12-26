@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Search, Pencil, Trash2, Mail, MessageSquare } from "lucide-react";
 
 export type Row = {
@@ -35,9 +36,24 @@ function daysText(d: number) {
 }
 
 export default function RemindersTable({ rows }: { rows: Row[] }) {
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
   const [st, setSt] = useState("all");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  async function remove(id: string, title: string) {
+    if (!window.confirm(`Delete "${title}"?`)) return;
+    setBusy(id);
+    try {
+      const res = await fetch(`/api/reminders/${id}`, { method: "DELETE" });
+      if (res.ok) router.refresh();
+      else window.alert("Could not delete. Please try again.");
+    } catch {
+      window.alert("Could not reach the server.");
+    }
+    setBusy(null);
+  }
 
   const shown = rows.filter(
     (r) =>
@@ -124,7 +140,12 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
                     <button className="transition-colors hover:text-secondary" aria-label="Edit">
                       <Pencil size={16} />
                     </button>
-                    <button className="transition-colors hover:text-error" aria-label="Delete">
+                    <button
+                      onClick={() => remove(r.id, r.title)}
+                      disabled={busy === r.id}
+                      className="transition-colors hover:text-error disabled:opacity-40"
+                      aria-label="Delete"
+                    >
                       <Trash2 size={16} />
                     </button>
                   </div>
@@ -134,7 +155,7 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
             {shown.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-on-surface-variant">
-                  No reminders match your search.
+                  No reminders to show.
                 </td>
               </tr>
             )}

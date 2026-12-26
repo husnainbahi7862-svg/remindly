@@ -37,14 +37,14 @@ export default function LoginPage() {
           router.push("/verify");
           return;
         }
-        setError(out.message || "Kuch ghalat hua.");
+        setError(out.message || "Something went wrong.");
         setLoading(false);
         return;
       }
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setError("Server tak nahi pohancha.");
+      setError("Could not reach the server.");
       setLoading(false);
     }
   }
@@ -60,7 +60,7 @@ export default function LoginPage() {
           <input required name="email" type="email" placeholder="you@example.com" className={field} />
         </label>
         <label className="block space-y-1 text-sm">
-          <span className="font-medium">Password</span>
+          <span className="flex items-center justify-between"><span className="font-medium">Password</span><Link href="/forgot-password" className="text-xs font-medium text-secondary hover:underline">Forgot password?</Link></span>
           <div className="relative">
             <input
               required
@@ -100,3 +100,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+

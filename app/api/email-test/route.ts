@@ -8,8 +8,9 @@ export async function GET() {
       "Remindly test email",
       "<p>Agar ye email aap ko mili to email bhejna kaam kar raha hai.</p>"
     );
-    return NextResponse.json({ ok: true, message: "Test email bhej di gayi. Inbox aur spam dekho." });
+    return NextResponse.json({ ok: true, message: "Test email sent. Check inbox and spam." });
   } catch (error) {
     return NextResponse.json({ ok: false, message: "Email fail", error: String(error) }, { status: 500 });
   }
 }
+

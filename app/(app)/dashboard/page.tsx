@@ -1,8 +1,12 @@
 ﻿import { Suspense } from "react";
 import { connection } from "next/server";
-import { AlertTriangle, Bell, Clock3, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Bell, Clock3, ShieldCheck, Plus } from "lucide-react";
 import { daysLeft, getStatus, getUserReminders } from "@/lib/reminders";
 import { readSession } from "@/lib/auth";
+import { connectDB } from "@/lib/db";
+import User from "@/models/User";
+import { titleCase } from "@/lib/format";
 
 const statusStyle = {
   expired: { label: "Date passed", chip: "bg-error-container text-error", bar: "bg-error" },
@@ -20,6 +24,39 @@ async function DashboardContent() {
   await connection();
   const uid = await readSession();
   const all = uid ? await getUserReminders(uid) : [];
+
+  let first = "there";
+  if (uid) {
+    await connectDB();
+    const u = await User.findById(uid).select("name").lean<{ name: string }>();
+    if (u?.name) first = titleCase(u.name);
+  }
+
+  const header = (
+    <div>
+      <h1 className="font-display text-2xl font-bold">Welcome back, {first}</h1>
+      <p className="text-sm text-on-surface-variant">Here is what needs your attention.</p>
+    </div>
+  );
+
+  if (all.length === 0) {
+    return (
+      <>
+        {header}
+        <div className="rounded-xl border border-dashed border-outline-variant bg-white p-10 text-center">
+          <p className="font-display text-lg font-semibold">No reminders yet</p>
+          <p className="mt-1 text-sm text-on-surface-variant">Add your first reminder and it will show up here.</p>
+          <Link
+            href="/reminders/new"
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary"
+          >
+            <Plus size={16} /> Add Reminder
+          </Link>
+        </div>
+      </>
+    );
+  }
+
   const counts = {
     expired: all.filter((r) => getStatus(r.dueDate) === "expired").length,
     soon: all.filter((r) => getStatus(r.dueDate) === "soon").length,
@@ -41,6 +78,7 @@ async function DashboardContent() {
 
   return (
     <>
+      {header}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="rounded-xl border border-outline-variant bg-white p-4">
@@ -68,13 +106,11 @@ async function DashboardContent() {
                   <div>
                     <p className="font-medium">{r.title}</p>
                     <p className="text-xs text-on-surface-variant">
-                      {r.category} - {r.channels.join(" + ")} - {r.recipients} people
+                      {r.category} - {r.channels.join(" + ") || "No channel"} - {r.recipients} people
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.chip}`}>
-                      {s.label}
-                    </span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.chip}`}>{s.label}</span>
                     <p className="mt-1 font-mono text-xs text-on-surface-variant">
                       {daysText(daysLeft(r.dueDate))}
                     </p>
@@ -82,6 +118,9 @@ async function DashboardContent() {
                 </li>
               );
             })}
+            {upcoming.length === 0 && (
+              <li className="px-4 py-8 text-center text-sm text-on-surface-variant">Nothing coming up.</li>
+            )}
           </ul>
         </section>
 
@@ -112,13 +151,10 @@ async function DashboardContent() {
 export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Welcome back, Muhammad</h1>
-        <p className="text-sm text-on-surface-variant">Here is what needs your attention.</p>
-      </div>
       <Suspense fallback={<p className="text-sm text-on-surface-variant">Loading...</p>}>
         <DashboardContent />
       </Suspense>
     </div>
   );
 }
+

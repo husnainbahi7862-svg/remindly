@@ -9,17 +9,17 @@ export async function POST(req: Request) {
     const { name, email, phone, password } = await req.json();
 
     if (!name || !email || !password) {
-      return NextResponse.json({ ok: false, message: "Naam, email aur password zaroori hain." }, { status: 400 });
+      return NextResponse.json({ ok: false, message: "Name, email and password are required." }, { status: 400 });
     }
     if (String(password).length < 8) {
-      return NextResponse.json({ ok: false, message: "Password kam az kam 8 harf ka ho." }, { status: 400 });
+      return NextResponse.json({ ok: false, message: "Password must be at least 8 characters." }, { status: 400 });
     }
 
     await connectDB();
     const mail = String(email).toLowerCase().trim();
     const existing = await User.findOne({ email: mail });
     if (existing && existing.verified) {
-      return NextResponse.json({ ok: false, message: "Is email se account pehle se hai. Login karein." }, { status: 409 });
+      return NextResponse.json({ ok: false, message: "An account with this email already exists. Please log in." }, { status: 409 });
     }
 
     const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -48,8 +48,9 @@ export async function POST(req: Request) {
       ).catch((e) => console.error("Email fail:", e))
     );
 
-    return NextResponse.json({ ok: true, message: "Code email par bhej diya jayega." });
+    return NextResponse.json({ ok: true, message: "We are sending a code to your email." });
   } catch (error) {
-    return NextResponse.json({ ok: false, message: "Server ka masla.", error: String(error) }, { status: 500 });
+    return NextResponse.json({ ok: false, message: "Something went wrong on the server.", error: String(error) }, { status: 500 });
   }
 }
+

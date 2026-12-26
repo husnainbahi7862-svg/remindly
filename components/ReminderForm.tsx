@@ -79,7 +79,7 @@ export default function ReminderForm() {
       });
       const out = await res.json();
       if (!res.ok) {
-        setError(out.message || "Kuch ghalat hua.");
+        setError(out.message || "Something went wrong.");
         setLoading(false);
         return;
       }
@@ -87,7 +87,7 @@ export default function ReminderForm() {
       router.push("/reminders");
       router.refresh();
     } catch {
-      setError("Server tak nahi pohancha.");
+      setError("Could not reach the server.");
       setLoading(false);
     }
   }
@@ -252,4 +252,5 @@ export default function ReminderForm() {
     </form>
   );
 }
+
 

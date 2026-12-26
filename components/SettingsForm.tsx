@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 const field =
   "w-full rounded-lg border border-outline-variant bg-white px-3 py-2 text-sm outline-none transition-shadow focus:border-secondary focus:ring-2 focus:ring-secondary-container";
@@ -58,103 +59,176 @@ function Toggle({
   );
 }
 
-export default function SettingsForm() {
+type Msg = { ok: boolean; text: string } | null;
+
+function Note({ msg }: { msg: Msg }) {
+  if (!msg) return null;
+  return (
+    <p
+      className={`rounded-lg px-4 py-3 text-sm ${
+        msg.ok ? "bg-success-container text-success" : "bg-error-container text-error"
+      }`}
+    >
+      {msg.text}
+    </p>
+  );
+}
+
+export default function SettingsForm({ name, email, phone }: { name: string; email: string; phone: string }) {
+  const router = useRouter();
+  const [fullName, setFullName] = useState(name);
+  const [phoneNo, setPhoneNo] = useState(phone);
   const [emailOn, setEmailOn] = useState(true);
   const [smsOn, setSmsOn] = useState(true);
   const [weekly, setWeekly] = useState(true);
-  const [saved, setSaved] = useState(false);
+  const [profileMsg, setProfileMsg] = useState<Msg>(null);
+  const [pwMsg, setPwMsg] = useState<Msg>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function saveProfile(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setProfileMsg(null);
+    try {
+      const res = await fetch("/api/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "profile", name: fullName, phone: phoneNo }),
+      });
+      const out = await res.json();
+      if (res.ok) {
+        setFullName(out.name);
+        setProfileMsg({ ok: true, text: "Profile saved." });
+        router.refresh();
+      } else {
+        setProfileMsg({ ok: false, text: out.message || "Something went wrong." });
+      }
+    } catch {
+      setProfileMsg({ ok: false, text: "Could not reach the server." });
+    }
+    setBusy(false);
+  }
+
+  async function savePassword(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    setPwMsg(null);
+    if (fd.get("next") !== fd.get("confirm")) {
+      setPwMsg({ ok: false, text: "New password and confirm password do not match." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "password", currentPassword: fd.get("current"), newPassword: fd.get("next") }),
+      });
+      const out = await res.json();
+      if (res.ok) {
+        setPwMsg({ ok: true, text: "Password changed." });
+        form.reset();
+      } else {
+        setPwMsg({ ok: false, text: out.message || "Something went wrong." });
+      }
+    } catch {
+      setPwMsg({ ok: false, text: "Could not reach the server." });
+    }
+    setBusy(false);
+  }
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSaved(true);
-      }}
-      className="space-y-6"
-    >
-      <Card title="Profile" hint="Your personal details.">
-        <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-secondary-container font-display text-2xl font-bold text-on-secondary-container">
-            M
-          </span>
+    <div className="space-y-6">
+      <form onSubmit={saveProfile} className="space-y-6">
+        <Card title="Profile" hint="Your personal details.">
+          <div className="flex items-center gap-4">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-secondary-container font-display text-2xl font-bold text-on-secondary-container">
+              {fullName.charAt(0).toUpperCase() || "?"}
+            </span>
+            <p className="text-sm text-on-surface-variant">Your photo is your first letter for now.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Label text="Full name">
+              <input required className={field} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            </Label>
+            <Label text="Email address">
+              <input readOnly className={`${field} bg-surface-low text-on-surface-variant`} value={email} />
+            </Label>
+            <Label text="Phone number">
+              <input type="tel" className={field} placeholder="+92..." value={phoneNo} onChange={(e) => setPhoneNo(e.target.value)} />
+            </Label>
+            <Label text="Time zone">
+              <select className={field} defaultValue="Asia/Karachi">
+                <option>Asia/Karachi</option>
+                <option>UTC</option>
+              </select>
+            </Label>
+          </div>
+        </Card>
+
+        <Card title="Language and notifications" hint="Choose how Remindly talks to you.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Label text="Interface language">
+              <select className={field} defaultValue="English">
+                <option>English</option>
+                <option>Urdu</option>
+              </select>
+            </Label>
+            <Label text="Default reminder time">
+              <select className={field} defaultValue="1 day before">
+                <option>1 hour before</option>
+                <option>12 hours before</option>
+                <option>1 day before</option>
+                <option>7 days before</option>
+              </select>
+            </Label>
+          </div>
+          <div className="space-y-4 border-t border-outline-variant pt-4">
+            <Toggle title="Email notifications" desc="Receive reminders by email." on={emailOn} onChange={setEmailOn} />
+            <Toggle title="SMS notifications" desc="Receive reminders by SMS." on={smsOn} onChange={setSmsOn} />
+            <Toggle title="Weekly summary email" desc="One email a week with what is about to expire." on={weekly} onChange={setWeekly} />
+          </div>
+        </Card>
+
+        <Note msg={profileMsg} />
+        <div className="flex justify-end">
           <button
-            type="button"
-            className="rounded-lg border border-outline-variant px-3 py-1.5 text-sm transition-colors hover:bg-surface-low"
+            type="submit"
+            disabled={busy}
+            className="rounded-lg bg-secondary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary disabled:opacity-60"
           >
-            Change photo
+            Save Changes
           </button>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Label text="Full name">
-            <input className={field} defaultValue="Muhammad" />
-          </Label>
-          <Label text="Email address">
-            <input type="email" className={field} defaultValue="user@remindly.app" />
-          </Label>
-          <Label text="Phone number">
-            <input type="tel" className={field} placeholder="+92..." />
-          </Label>
-          <Label text="Time zone">
-            <select className={field} defaultValue="Asia/Karachi">
-              <option>Asia/Karachi</option>
-              <option>UTC</option>
-            </select>
-          </Label>
-        </div>
-      </Card>
+      </form>
 
-      <Card title="Language and notifications" hint="Choose how Remindly talks to you.">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Label text="Interface language">
-            <select className={field} defaultValue="English">
-              <option>English</option>
-              <option>Urdu</option>
-            </select>
-          </Label>
-          <Label text="Default reminder time">
-            <select className={field} defaultValue="1 day before">
-              <option>1 hour before</option>
-              <option>12 hours before</option>
-              <option>1 day before</option>
-              <option>7 days before</option>
-            </select>
-          </Label>
+      <form onSubmit={savePassword} className="space-y-4">
+        <Card title="Change password" hint="Use at least 8 characters.">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Label text="Current password">
+              <input required name="current" type="password" className={field} />
+            </Label>
+            <Label text="New password">
+              <input required name="next" type="password" className={field} />
+            </Label>
+            <Label text="Confirm password">
+              <input required name="confirm" type="password" className={field} />
+            </Label>
+          </div>
+        </Card>
+        <Note msg={pwMsg} />
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-secondary disabled:opacity-60"
+          >
+            Update password
+          </button>
         </div>
-        <div className="space-y-4 border-t border-outline-variant pt-4">
-          <Toggle title="Email notifications" desc="Receive reminders by email." on={emailOn} onChange={setEmailOn} />
-          <Toggle title="SMS notifications" desc="Receive reminders by SMS." on={smsOn} onChange={setSmsOn} />
-          <Toggle title="Weekly summary email" desc="One email a week with what is about to expire." on={weekly} onChange={setWeekly} />
-        </div>
-      </Card>
-
-      <Card title="Change password" hint="Use at least 8 characters.">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Label text="Current password">
-            <input type="password" className={field} />
-          </Label>
-          <Label text="New password">
-            <input type="password" className={field} />
-          </Label>
-          <Label text="Confirm password">
-            <input type="password" className={field} />
-          </Label>
-        </div>
-      </Card>
-
-      {saved && (
-        <p className="rounded-lg bg-success-container px-4 py-3 text-sm text-success">
-          Form theek hai. Abhi data save nahi hota, database lagne ke baad hoga.
-        </p>
-      )}
-
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          className="rounded-lg bg-secondary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary"
-        >
-          Save Changes
-        </button>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }
+

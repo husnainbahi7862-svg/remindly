@@ -42,14 +42,14 @@ export default function RegisterPage() {
       });
       const out = await res.json();
       if (!res.ok) {
-        setError(out.message || "Kuch ghalat hua.");
+        setError(out.message || "Something went wrong.");
         setLoading(false);
         return;
       }
       sessionStorage.setItem("verifyEmail", String(data.get("email")));
       router.push("/verify");
     } catch {
-      setError("Server tak nahi pohancha.");
+      setError("Could not reach the server.");
       setLoading(false);
     }
   }
@@ -123,6 +123,7 @@ export default function RegisterPage() {
     </div>
   );
 }
+
 
 
 

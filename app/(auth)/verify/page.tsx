@@ -47,7 +47,7 @@ export default function VerifyPage() {
     e.preventDefault();
     setInfo("");
     if (!email) {
-      setError("Email nahi mili. Dobara register karein.");
+      setError("Email not found. Please register again.");
       return;
     }
     if (code.join("").length < 6) {
@@ -64,14 +64,14 @@ export default function VerifyPage() {
       });
       const out = await res.json();
       if (!res.ok) {
-        setError(out.message || "Kuch ghalat hua.");
+        setError(out.message || "Something went wrong.");
         setLoading(false);
         return;
       }
       sessionStorage.removeItem("verifyEmail");
       router.push("/dashboard");
     } catch {
-      setError("Server tak nahi pohancha.");
+      setError("Could not reach the server.");
       setLoading(false);
     }
   }
@@ -87,13 +87,13 @@ export default function VerifyPage() {
       });
       const out = await res.json();
       if (!res.ok) {
-        setError(out.message || "Kuch ghalat hua.");
+        setError(out.message || "Something went wrong.");
         return;
       }
       setInfo(out.message);
       setSeconds(30);
     } catch {
-      setError("Server tak nahi pohancha.");
+      setError("Could not reach the server.");
     }
   }
 
@@ -156,3 +156,4 @@ export default function VerifyPage() {
     </div>
   );
 }
+

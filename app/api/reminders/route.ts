@@ -8,16 +8,16 @@ const CATEGORIES = ["Document", "Medicine", "Stock", "Bill", "Event"];
 export async function POST(req: Request) {
   try {
     const uid = await readSession();
-    if (!uid) return NextResponse.json({ ok: false, message: "Pehle login karein." }, { status: 401 });
+    if (!uid) return NextResponse.json({ ok: false, message: "Please log in first." }, { status: 401 });
 
     const b = await req.json();
     const title = String(b.title ?? "").trim();
-    if (!title) return NextResponse.json({ ok: false, message: "Title likhein." }, { status: 400 });
-    if (!b.date) return NextResponse.json({ ok: false, message: "Date chunein." }, { status: 400 });
+    if (!title) return NextResponse.json({ ok: false, message: "Please enter a title." }, { status: 400 });
+    if (!b.date) return NextResponse.json({ ok: false, message: "Please choose a date." }, { status: 400 });
 
     const due = new Date(`${b.date}T${b.time || "09:00"}:00+05:00`);
     if (Number.isNaN(due.getTime())) {
-      return NextResponse.json({ ok: false, message: "Date ya waqt theek nahi." }, { status: 400 });
+      return NextResponse.json({ ok: false, message: "The date or time is not valid." }, { status: 400 });
     }
 
     const rules = Array.isArray(b.rules)
@@ -51,6 +51,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ ok: true, id: String(doc._id) });
   } catch (error) {
-    return NextResponse.json({ ok: false, message: "Server ka masla.", error: String(error) }, { status: 500 });
+    return NextResponse.json({ ok: false, message: "Something went wrong on the server.", error: String(error) }, { status: 500 });
   }
 }
+

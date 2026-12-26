@@ -10,6 +10,10 @@ const UserSchema = new Schema(
     otpHash: { type: String, default: "" },
     otpExpires: { type: Date },
     otpSentAt: { type: Date },
+    resetHash: { type: String, default: "" },
+    resetExpires: { type: Date },
+    resetSentAt: { type: Date },
+    resetAttempts: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

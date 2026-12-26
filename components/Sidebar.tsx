@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Bell,
@@ -22,8 +22,15 @@ const links = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ name, email }: { name: string; email: string }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-primary text-on-primary-container md:flex">
@@ -54,17 +61,17 @@ export default function Sidebar() {
 
       <div className="border-t border-primary-container p-4">
         <div className="mb-3 flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary-container font-semibold text-on-secondary-container">
-            M
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary-container font-semibold text-on-secondary-container">
+            {name.charAt(0).toUpperCase()}
           </span>
-          <div className="text-sm">
-            <p className="font-semibold text-white">Muhammad</p>
-            <p className="text-xs">user@remindly.app</p>
+          <div className="min-w-0 text-sm">
+            <p className="truncate font-semibold text-white">{name}</p>
+            <p className="truncate text-xs">{email}</p>
           </div>
         </div>
-        <Link href="/login" className="flex items-center gap-2 text-sm hover:text-white">
+        <button onClick={logout} className="flex items-center gap-2 text-sm hover:text-white">
           <LogOut size={16} /> Logout
-        </Link>
+        </button>
       </div>
     </aside>
   );

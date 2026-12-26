@@ -11,28 +11,60 @@ const field =
 export default function LoginPage() {
   const router = useRouter();
   const [show, setShow] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: data.get("email"), password: data.get("password") }),
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        if (out.needsVerify) {
+          sessionStorage.setItem("verifyEmail", String(data.get("email")));
+          await fetch("/api/auth/resend", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: data.get("email") }),
+          });
+          router.push("/verify");
+          return;
+        }
+        setError(out.message || "Kuch ghalat hua.");
+        setLoading(false);
+        return;
+      }
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Server tak nahi pohancha.");
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="w-full max-w-sm">
       <h2 className="font-display text-2xl font-bold">Welcome back</h2>
       <p className="mt-1 text-sm text-on-surface-variant">Sign in to see your reminders.</p>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          router.push("/dashboard");
-        }}
-        className="mt-8 space-y-4"
-      >
+      <form onSubmit={onSubmit} className="mt-8 space-y-4">
         <label className="block space-y-1 text-sm">
           <span className="font-medium">Email address</span>
-          <input required type="email" placeholder="you@example.com" className={field} />
+          <input required name="email" type="email" placeholder="you@example.com" className={field} />
         </label>
         <label className="block space-y-1 text-sm">
           <span className="font-medium">Password</span>
           <div className="relative">
             <input
               required
+              name="password"
               type={show ? "text" : "password"}
               placeholder="Your password"
               className={`${field} pr-10`}
@@ -47,11 +79,15 @@ export default function LoginPage() {
             </button>
           </div>
         </label>
+
+        {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-error">{error}</p>}
+
         <button
           type="submit"
-          className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-secondary"
+          disabled={loading}
+          className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-secondary disabled:opacity-60"
         >
-          Log in
+          {loading ? "Logging in..." : "Log in"}
         </button>
       </form>
 

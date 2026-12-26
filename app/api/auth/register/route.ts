@@ -1,12 +1,8 @@
-﻿import { NextResponse } from "next/server";
+﻿import { NextResponse, after } from "next/server";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
 import User from "@/models/User";
-
-function makeCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
-}
 
 export async function POST(req: Request) {
   try {
@@ -26,24 +22,33 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, message: "Is email se account pehle se hai. Login karein." }, { status: 409 });
     }
 
-    const code = makeCode();
-    const otpHash = await bcrypt.hash(code, 8);
-    const passwordHash = await bcrypt.hash(String(password), 10);
-    const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const [otpHash, passwordHash] = await Promise.all([bcrypt.hash(code, 8), bcrypt.hash(String(password), 10)]);
 
     await User.findOneAndUpdate(
       { email: mail },
-      { name, email: mail, phone: phone || "", passwordHash, verified: false, otpHash, otpExpires, otpSentAt: new Date() },
-      { upsert: true, returnDocument: "after" }
+      {
+        name,
+        email: mail,
+        phone: phone || "",
+        passwordHash,
+        verified: false,
+        otpHash,
+        otpExpires: new Date(Date.now() + 10 * 60 * 1000),
+        otpSentAt: new Date(),
+      },
+      { upsert: true }
     );
 
-    await sendMail(
-      mail,
-      "Your Remindly verification code",
-      `<p>Hello ${name},</p><p>Your Remindly verification code is:</p><h2 style="letter-spacing:4px">${code}</h2><p>It expires in 10 minutes. If you did not sign up, please ignore this email.</p>`
+    after(() =>
+      sendMail(
+        mail,
+        "Your Remindly verification code",
+        `<p>Hello ${name},</p><p>Your Remindly verification code is:</p><h2 style="letter-spacing:4px">${code}</h2><p>It expires in 10 minutes. If you did not sign up, please ignore this email.</p>`
+      ).catch((e) => console.error("Email fail:", e))
     );
 
-    return NextResponse.json({ ok: true, message: "Code email par bhej diya gaya." });
+    return NextResponse.json({ ok: true, message: "Code email par bhej diya jayega." });
   } catch (error) {
     return NextResponse.json({ ok: false, message: "Server ka masla.", error: String(error) }, { status: 500 });
   }

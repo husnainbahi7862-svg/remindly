@@ -8,9 +8,16 @@ import { MailCheck } from "lucide-react";
 export default function VerifyPage() {
   const router = useRouter();
   const [code, setCode] = useState<string[]>(Array(6).fill(""));
+  const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+  const [loading, setLoading] = useState(false);
   const [seconds, setSeconds] = useState(30);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
+
+  useEffect(() => {
+    setEmail(sessionStorage.getItem("verifyEmail") ?? "");
+  }, []);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -36,14 +43,58 @@ export default function VerifyPage() {
     refs.current[Math.min(text.length, 5)]?.focus();
   }
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setInfo("");
+    if (!email) {
+      setError("Email nahi mili. Dobara register karein.");
+      return;
+    }
     if (code.join("").length < 6) {
       setError("Please enter all 6 digits.");
       return;
     }
     setError("");
-    router.push("/dashboard");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code: code.join("") }),
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        setError(out.message || "Kuch ghalat hua.");
+        setLoading(false);
+        return;
+      }
+      sessionStorage.removeItem("verifyEmail");
+      router.push("/dashboard");
+    } catch {
+      setError("Server tak nahi pohancha.");
+      setLoading(false);
+    }
+  }
+
+  async function resend() {
+    setError("");
+    setInfo("");
+    try {
+      const res = await fetch("/api/auth/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        setError(out.message || "Kuch ghalat hua.");
+        return;
+      }
+      setInfo(out.message);
+      setSeconds(30);
+    } catch {
+      setError("Server tak nahi pohancha.");
+    }
   }
 
   return (
@@ -53,7 +104,8 @@ export default function VerifyPage() {
       </span>
       <h2 className="mt-4 font-display text-2xl font-bold">Check your email</h2>
       <p className="mt-1 text-sm text-on-surface-variant">
-        We sent a 6-digit code to your email. It expires in 10 minutes. Please check your spam folder too.
+        We sent a 6-digit code to {email || "your email"}. It expires in 10 minutes. Please check your spam
+        folder too.
       </p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
@@ -76,12 +128,14 @@ export default function VerifyPage() {
         </div>
 
         {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-error">{error}</p>}
+        {info && <p className="rounded-lg bg-success-container px-3 py-2 text-sm text-success">{info}</p>}
 
         <button
           type="submit"
-          className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-secondary"
+          disabled={loading}
+          className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-secondary disabled:opacity-60"
         >
-          Verify email
+          {loading ? "Checking..." : "Verify email"}
         </button>
       </form>
 
@@ -89,10 +143,7 @@ export default function VerifyPage() {
         {seconds > 0 ? (
           <p>Resend code in {seconds}s</p>
         ) : (
-          <button
-            onClick={() => setSeconds(30)}
-            className="font-medium text-secondary hover:underline"
-          >
+          <button onClick={resend} className="font-medium text-secondary hover:underline">
             Resend code
           </button>
         )}

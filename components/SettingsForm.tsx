@@ -74,9 +74,10 @@ function Note({ msg }: { msg: Msg }) {
   );
 }
 
-export default function SettingsForm({ name, email, phone }: { name: string; email: string; phone: string }) {
+export default function SettingsForm({ firstName, lastName, email, phone }: { firstName: string; lastName: string; email: string; phone: string }) {
   const router = useRouter();
-  const [fullName, setFullName] = useState(name);
+  const [first, setFirst] = useState(firstName);
+  const [last, setLast] = useState(lastName);
   const [phoneNo, setPhoneNo] = useState(phone);
   const [emailOn, setEmailOn] = useState(true);
   const [smsOn, setSmsOn] = useState(true);
@@ -93,11 +94,13 @@ export default function SettingsForm({ name, email, phone }: { name: string; ema
       const res = await fetch("/api/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "profile", name: fullName, phone: phoneNo }),
+        body: JSON.stringify({ action: "profile", firstName: first, lastName: last, phone: phoneNo }),
       });
       const out = await res.json();
       if (res.ok) {
-        setFullName(out.name);
+        const parts = String(out.name).split(" ");
+        setFirst(parts[0] ?? "");
+        setLast(parts.slice(1).join(" "));
         setProfileMsg({ ok: true, text: "Profile saved." });
         router.refresh();
       } else {
@@ -144,13 +147,16 @@ export default function SettingsForm({ name, email, phone }: { name: string; ema
         <Card title="Profile" hint="Your personal details.">
           <div className="flex items-center gap-4">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-secondary-container font-display text-2xl font-bold text-on-secondary-container">
-              {fullName.charAt(0).toUpperCase() || "?"}
+              {first.charAt(0).toUpperCase() || "?"}
             </span>
             <p className="text-sm text-on-surface-variant">Your photo is your first letter for now.</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Label text="Full name">
-              <input required className={field} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            <Label text="First name">
+              <input required className={field} value={first} onChange={(e) => setFirst(e.target.value)} />
+            </Label>
+            <Label text="Last name">
+              <input required className={field} value={last} onChange={(e) => setLast(e.target.value)} />
             </Label>
             <Label text="Email address">
               <input readOnly className={`${field} bg-surface-low text-on-surface-variant`} value={email} />
@@ -159,10 +165,7 @@ export default function SettingsForm({ name, email, phone }: { name: string; ema
               <input type="tel" className={field} placeholder="+92..." value={phoneNo} onChange={(e) => setPhoneNo(e.target.value)} />
             </Label>
             <Label text="Time zone">
-              <select className={field} defaultValue="Asia/Karachi">
-                <option>Asia/Karachi</option>
-                <option>UTC</option>
-              </select>
+              <input readOnly className={field + " bg-surface-low text-on-surface-variant"} value="Pakistan Standard Time (PKT, UTC+5)" />
             </Label>
           </div>
         </Card>
@@ -231,4 +234,5 @@ export default function SettingsForm({ name, email, phone }: { name: string; ema
     </div>
   );
 }
+
 

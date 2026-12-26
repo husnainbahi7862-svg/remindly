@@ -34,7 +34,8 @@ export default function RegisterPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: data.get("name"),
+          firstName: data.get("firstName"),
+          lastName: data.get("lastName"),
           email: data.get("email"),
           phone: data.get("phone"),
           password,
@@ -60,10 +61,16 @@ export default function RegisterPage() {
       <p className="mt-1 text-sm text-on-surface-variant">It takes less than a minute.</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium">Full name</span>
-          <input required name="name" placeholder="Your name" className={field} />
-        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium">First name</span>
+            <input required name="firstName" placeholder="First name" className={field} />
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium">Last name</span>
+            <input required name="lastName" placeholder="Last name" className={field} />
+          </label>
+        </div>
         <label className="block space-y-1 text-sm">
           <span className="font-medium">Email address</span>
           <input required name="email" type="email" placeholder="you@example.com" className={field} />
@@ -106,12 +113,12 @@ export default function RegisterPage() {
         {error && <p className="rounded-lg bg-error-container px-3 py-2 text-sm text-error">{error}</p>}
 
         <button
-  type="submit"
-  className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-secondary"
-  disabled={loading}
->
-  {loading ? "Sending code..." : "Create account"}
-</button>
+          type="submit"
+          disabled={loading}
+          className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-secondary disabled:opacity-60"
+        >
+          {loading ? "Sending code..." : "Create account"}
+        </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-on-surface-variant">
@@ -123,8 +130,3 @@ export default function RegisterPage() {
     </div>
   );
 }
-
-
-
-
-

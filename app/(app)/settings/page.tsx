@@ -13,7 +13,15 @@ async function Content() {
   const u = uid
     ? await User.findById(uid).select("name email phone").lean<{ name: string; email: string; phone?: string }>()
     : null;
-  return <SettingsForm name={titleCase(u?.name ?? "")} email={u?.email ?? ""} phone={u?.phone ?? ""} />;
+  const [first, ...rest] = titleCase(u?.name ?? "").split(" ");
+  return (
+    <SettingsForm
+      firstName={first ?? ""}
+      lastName={rest.join(" ")}
+      email={u?.email ?? ""}
+      phone={u?.phone ?? ""}
+    />
+  );
 }
 
 export default function SettingsPage() {

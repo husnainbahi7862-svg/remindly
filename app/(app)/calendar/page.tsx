@@ -1,11 +1,14 @@
 ﻿import { Suspense } from "react";
 import { connection } from "next/server";
-import { getReminders, getStatus } from "@/lib/sample-data";
+import { getStatus, getUserReminders } from "@/lib/reminders";
+import { readSession } from "@/lib/auth";
 import CalendarView, { type CalItem } from "@/components/CalendarView";
 
 async function Content() {
   await connection();
-  const items: CalItem[] = getReminders().map((r) => ({
+  const uid = await readSession();
+  const list = uid ? await getUserReminders(uid) : [];
+  const items: CalItem[] = list.map((r) => ({
     id: r.id,
     title: r.title,
     category: r.category,
@@ -31,3 +34,4 @@ export default function CalendarPage() {
     </div>
   );
 }
+

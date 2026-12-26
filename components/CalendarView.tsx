@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 export type CalItem = {
-  id: number;
+  id: string;
   title: string;
   category: string;
   date: string;
@@ -146,3 +146,4 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
     </div>
   );
 }
+

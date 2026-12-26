@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Mail, MessageSquare, Plus, X, ImagePlus } from "lucide-react";
 
 type Rule = { value: number; unit: "days" | "hours" };
@@ -30,6 +31,9 @@ function Label({ text, children }: { text: string; children: React.ReactNode }) 
 }
 
 export default function ReminderForm() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [rules, setRules] = useState<Rule[]>([{ value: 1, unit: "days" }]);
   const [count, setCount] = useState(1);
   const [people, setPeople] = useState<Person[]>([{ email: "", phone: "" }]);
@@ -51,33 +55,64 @@ export default function ReminderForm() {
     setRules((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSaved(true);
+    const fd = new FormData(e.currentTarget);
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/reminders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: fd.get("title"),
+          notes: fd.get("notes"),
+          date: fd.get("date"),
+          time: fd.get("time"),
+          category: fd.get("category"),
+          rules,
+          people,
+          useEmail,
+          useSms,
+          photoUrl: photo,
+        }),
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        setError(out.message || "Kuch ghalat hua.");
+        setLoading(false);
+        return;
+      }
+      setSaved(true);
+      router.push("/reminders");
+      router.refresh();
+    } catch {
+      setError("Server tak nahi pohancha.");
+      setLoading(false);
+    }
   }
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       <Card title="1. Reminder details">
         <Label text="Title">
-          <input required className={field} placeholder="e.g. Electricity bill" />
+          <input required name="title" className={field} placeholder="e.g. Electricity bill" />
         </Label>
         <Label text="Notes (optional)">
-          <textarea rows={3} className={field} placeholder="Any extra detail" />
+          <textarea rows={3} name="notes" className={field} placeholder="Any extra detail" />
         </Label>
       </Card>
 
       <Card title="2. Date and category">
         <div className="grid gap-4 sm:grid-cols-3">
           <Label text="Date">
-            <input required type="date" className={field} />
+            <input required name="date" type="date" className={field} />
           </Label>
           <Label text="Time">
-            <input type="time" defaultValue="09:00" className={field} />
+            <input name="time" type="time" defaultValue="09:00" className={field} />
           </Label>
           <Label text="Category">
-            <select className={field}>
-              {categories.map((c) => (
+            <select name="category" className={field}>{categories.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
@@ -200,11 +235,7 @@ export default function ReminderForm() {
         </label>
       </Card>
 
-      {saved && (
-        <p className="rounded-lg bg-success-container px-4 py-3 text-sm text-success">
-          Form theek hai. Abhi data save nahi hota, database lagne ke baad hoga.
-        </p>
-      )}
+      {error && <p className="rounded-lg bg-error-container px-4 py-3 text-sm text-error">{error}</p>}
 
       <div className="flex justify-end gap-3">
         <Link
@@ -216,10 +247,9 @@ export default function ReminderForm() {
         <button
           type="submit"
           className="rounded-lg bg-secondary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary"
-        >
-          Save Reminder
-        </button>
+         disabled={loading}> {loading ? "Saving..." : "Save Reminder"}</button>
       </div>
     </form>
   );
 }
+

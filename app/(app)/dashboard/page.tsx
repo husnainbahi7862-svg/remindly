@@ -1,7 +1,8 @@
-import { Suspense } from "react";
+﻿import { Suspense } from "react";
 import { connection } from "next/server";
 import { AlertTriangle, Bell, Clock3, ShieldCheck } from "lucide-react";
-import { daysLeft, getReminders, getStatus } from "@/lib/sample-data";
+import { daysLeft, getStatus, getUserReminders } from "@/lib/reminders";
+import { readSession } from "@/lib/auth";
 
 const statusStyle = {
   expired: { label: "Date passed", chip: "bg-error-container text-error", bar: "bg-error" },
@@ -17,7 +18,8 @@ function daysText(d: number) {
 
 async function DashboardContent() {
   await connection();
-  const all = getReminders();
+  const uid = await readSession();
+  const all = uid ? await getUserReminders(uid) : [];
   const counts = {
     expired: all.filter((r) => getStatus(r.dueDate) === "expired").length,
     soon: all.filter((r) => getStatus(r.dueDate) === "soon").length,

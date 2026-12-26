@@ -2,12 +2,15 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { daysLeft, getReminders, getStatus } from "@/lib/sample-data";
+import { daysLeft, getStatus, getUserReminders } from "@/lib/reminders";
+import { readSession } from "@/lib/auth";
 import RemindersTable, { type Row } from "@/components/RemindersTable";
 
 async function Content() {
   await connection();
-  const rows: Row[] = getReminders().map((r) => ({
+  const uid = await readSession();
+  const list = uid ? await getUserReminders(uid) : [];
+  const rows: Row[] = list.map((r) => ({
     id: r.id,
     title: r.title,
     category: r.category,
@@ -43,3 +46,4 @@ export default function RemindersPage() {
     </div>
   );
 }
+

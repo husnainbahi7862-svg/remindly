@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Search, Pencil, Trash2, Mail, MessageSquare } from "lucide-react";
 
 export type Row = {
-  id: number;
+  id: string;
   title: string;
   category: string;
   channels: ("Email" | "SMS")[];
@@ -144,3 +144,4 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
     </section>
   );
 }
+

@@ -16,8 +16,12 @@ export async function PATCH(req: Request) {
     if (!user) return NextResponse.json({ ok: false, message: "Account not found." }, { status: 404 });
 
     if (b.action === "profile") {
-      const name = titleCase(String(b.name ?? ""));
-      if (!name) return NextResponse.json({ ok: false, message: "Please enter your name." }, { status: 400 });
+      const first = String(b.firstName ?? "").trim();
+      const last = String(b.lastName ?? "").trim();
+      if (!first || !last) {
+        return NextResponse.json({ ok: false, message: "Please enter your first and last name." }, { status: 400 });
+      }
+      const name = titleCase(`${first} ${last}`);
       user.name = name;
       user.phone = String(b.phone ?? "").trim();
       await user.save();
@@ -43,4 +47,3 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: false, message: "Something went wrong on the server.", error: String(error) }, { status: 500 });
   }
 }
-

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail, MessageSquare, Plus, X, ImagePlus } from "lucide-react";
 
-type Rule = { value: number; unit: "days" | "hours" };
+type Rule = { value: number; unit: "days" | "hours" | "minutes" };
 type Person = { email: string; phone: string };
 
 const categories = ["Document", "Medicine", "Stock", "Bill", "Event"];
@@ -137,7 +137,7 @@ export default function ReminderForm() {
                 className={`${field} max-w-32`}
               >
                 <option value="days">days</option>
-                <option value="hours">hours</option>
+                <option value="hours">hours</option><option value="minutes">minutes</option>
               </select>
               <span className="text-sm text-on-surface-variant">before</span>
               {rules.length > 1 && (
@@ -252,5 +252,6 @@ export default function ReminderForm() {
     </form>
   );
 }
+
 
 

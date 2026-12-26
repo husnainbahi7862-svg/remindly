@@ -1,9 +1,12 @@
 ﻿import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { readSession } from "@/lib/auth";
+import { jobTimes, type Rule } from "@/lib/jobs";
 import Reminder from "@/models/Reminder";
+import ReminderJob from "@/models/ReminderJob";
 
 const CATEGORIES = ["Document", "Medicine", "Stock", "Bill", "Event"];
+const UNITS = ["days", "hours", "minutes"];
 
 export async function POST(req: Request) {
   try {
@@ -20,10 +23,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, message: "The date or time is not valid." }, { status: 400 });
     }
 
-    const rules = Array.isArray(b.rules)
+    const rules: Rule[] = Array.isArray(b.rules)
       ? b.rules
-          .map((r: { value: number; unit: string }) => ({ value: Number(r.value), unit: r.unit }))
-          .filter((r: { value: number; unit: string }) => r.value > 0 && (r.unit === "days" || r.unit === "hours"))
+          .map((r: { value: number; unit: string }) => ({ value: Number(r.value), unit: r.unit as Rule["unit"] }))
+          .filter((r: Rule) => r.value > 0 && UNITS.includes(r.unit))
       : [];
 
     const people = Array.isArray(b.people)
@@ -49,9 +52,15 @@ export async function POST(req: Request) {
       photoUrl: String(b.photoUrl ?? ""),
     });
 
-    return NextResponse.json({ ok: true, id: String(doc._id) });
+    const times = jobTimes(due, rules);
+    if (times.length > 0) {
+      await ReminderJob.insertMany(
+        times.map((t) => ({ reminderId: doc._id, userId: uid, sendAt: t.sendAt, label: t.label }))
+      );
+    }
+
+    return NextResponse.json({ ok: true, id: String(doc._id), scheduled: times.length });
   } catch (error) {
     return NextResponse.json({ ok: false, message: "Something went wrong on the server.", error: String(error) }, { status: 500 });
   }
 }
-

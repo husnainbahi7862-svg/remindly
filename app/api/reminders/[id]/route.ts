@@ -2,6 +2,7 @@
 import { connectDB } from "@/lib/db";
 import { readSession } from "@/lib/auth";
 import Reminder from "@/models/Reminder";
+import ReminderJob from "@/models/ReminderJob";
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -14,9 +15,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     if (result.deletedCount === 0) {
       return NextResponse.json({ ok: false, message: "Reminder not found." }, { status: 404 });
     }
+    await ReminderJob.deleteMany({ reminderId: id });
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ ok: false, message: "Something went wrong on the server.", error: String(error) }, { status: 500 });
   }
 }
-

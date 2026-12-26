@@ -1,7 +1,7 @@
 ﻿import { Schema, models, model } from "mongoose";
 
 const RuleSchema = new Schema(
-  { value: { type: Number, required: true }, unit: { type: String, enum: ["days", "hours"], required: true } },
+  { value: { type: Number, required: true }, unit: { type: String, enum: ["days", "hours", "minutes"], required: true } },
   { _id: false }
 );
 
@@ -27,3 +27,4 @@ const ReminderSchema = new Schema(
 );
 
 export default models.Reminder || model("Reminder", ReminderSchema);
+

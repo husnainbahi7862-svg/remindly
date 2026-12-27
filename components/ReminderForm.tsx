@@ -40,7 +40,9 @@ export default function ReminderForm() {
   const [useEmail, setUseEmail] = useState(true);
   const [useSms, setUseSms] = useState(false);
   const [photo, setPhoto] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [category, setCategory] = useState("Document");
+  const [custom, setCustom] = useState("");
+  const [message, setMessage] = useState("");
 
   function changeCount(n: number) {
     setCount(n);
@@ -58,6 +60,25 @@ export default function ReminderForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    const finalCategory = category === "Other" ? custom.trim() : category;
+
+    if (!finalCategory) {
+      setError("Please type your category name.");
+      return;
+    }
+    if (!useEmail && !useSms) {
+      setError("Please choose Email, SMS or both.");
+      return;
+    }
+    if (useEmail && !people.some((p) => p.email.trim())) {
+      setError("Please enter at least one email address.");
+      return;
+    }
+    if (useSms && !people.some((p) => p.phone.trim())) {
+      setError("Please enter at least one phone number.");
+      return;
+    }
+
     setError("");
     setLoading(true);
     try {
@@ -69,7 +90,8 @@ export default function ReminderForm() {
           notes: fd.get("notes"),
           date: fd.get("date"),
           time: fd.get("time"),
-          category: fd.get("category"),
+          category: finalCategory,
+          message,
           rules,
           people,
           useEmail,
@@ -83,7 +105,6 @@ export default function ReminderForm() {
         setLoading(false);
         return;
       }
-      setSaved(true);
       router.push("/reminders");
       router.refresh();
     } catch {
@@ -98,8 +119,8 @@ export default function ReminderForm() {
         <Label text="Title">
           <input required name="title" className={field} placeholder="e.g. Electricity bill" />
         </Label>
-        <Label text="Notes (optional)">
-          <textarea rows={3} name="notes" className={field} placeholder="Any extra detail" />
+        <Label text="Notes (optional, only for you)">
+          <textarea rows={2} name="notes" className={field} placeholder="Any extra detail for yourself" />
         </Label>
       </Card>
 
@@ -112,12 +133,27 @@ export default function ReminderForm() {
             <input name="time" type="time" defaultValue="09:00" className={field} />
           </Label>
           <Label text="Category">
-            <select name="category" className={field}>{categories.map((c) => (
-                <option key={c}>{c}</option>
+            <select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
               ))}
+              <option value="Other">Other (write your own)</option>
             </select>
           </Label>
         </div>
+        {category === "Other" && (
+          <Label text="Your category name">
+            <input
+              value={custom}
+              onChange={(e) => setCustom(e.target.value)}
+              maxLength={30}
+              placeholder="e.g. Tuition, Warranty, Birthday"
+              className={`${field} max-w-sm`}
+            />
+          </Label>
+        )}
       </Card>
 
       <Card title="3. When to remind">
@@ -137,7 +173,8 @@ export default function ReminderForm() {
                 className={`${field} max-w-32`}
               >
                 <option value="days">days</option>
-                <option value="hours">hours</option><option value="minutes">minutes</option>
+                <option value="hours">hours</option>
+                <option value="minutes">minutes</option>
               </select>
               <span className="text-sm text-on-surface-variant">before</span>
               {rules.length > 1 && (
@@ -222,7 +259,24 @@ export default function ReminderForm() {
         </div>
       </Card>
 
-      <Card title="5. Photo (optional)">
+      <Card title="5. Message to send">
+        <Label text="Write what everyone should read (optional)">
+          <textarea
+            rows={4}
+            maxLength={500}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            className={field}
+            placeholder="e.g. Please pay the school fee today before 5 pm."
+          />
+        </Label>
+        <p className="flex justify-between text-xs text-on-surface-variant">
+          <span>Everyone you chose above receives this text. If you leave it empty, a short default message is sent.</span>
+          <span className="font-mono">{message.length}/500</span>
+        </p>
+      </Card>
+
+      <Card title="6. Photo (optional)">
         <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-outline-variant p-8 text-center text-sm text-on-surface-variant transition-colors hover:border-secondary">
           <ImagePlus size={24} />
           <span>{photo || "Click to choose a photo"}</span>
@@ -246,12 +300,12 @@ export default function ReminderForm() {
         </Link>
         <button
           type="submit"
-          className="rounded-lg bg-secondary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary"
-         disabled={loading}> {loading ? "Saving..." : "Save Reminder"}</button>
+          disabled={loading}
+          className="rounded-lg bg-secondary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary disabled:opacity-60"
+        >
+          {loading ? "Saving..." : "Save Reminder"}
+        </button>
       </div>
     </form>
   );
 }
-
-
-

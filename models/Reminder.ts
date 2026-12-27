@@ -15,7 +15,8 @@ const ReminderSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     title: { type: String, required: true, trim: true },
     notes: { type: String, default: "" },
-    category: { type: String, enum: ["Document", "Medicine", "Stock", "Bill", "Event"], default: "Event" },
+    message: { type: String, default: "", maxlength: 500 },
+    category: { type: String, default: "Event", trim: true, maxlength: 30 },
     dueDate: { type: Date, required: true },
     rules: { type: [RuleSchema], default: [] },
     people: { type: [PersonSchema], default: [] },
@@ -27,4 +28,3 @@ const ReminderSchema = new Schema(
 );
 
 export default models.Reminder || model("Reminder", ReminderSchema);
-

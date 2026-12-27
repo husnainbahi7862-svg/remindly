@@ -9,6 +9,7 @@ type ReminderLean = {
   userId: unknown;
   title: string;
   notes?: string;
+  message?: string;
   category: string;
   dueDate: Date;
   useEmail: boolean;
@@ -66,12 +67,15 @@ export async function GET(req: Request) {
         dateStyle: "medium",
         timeStyle: "short",
       });
+      const custom = (reminder.message ?? "").trim();
       const subject = `Reminder: ${reminder.title}`;
       const html =
-        `<p>This is a reminder from Remindly.</p>` +
+        (custom
+          ? `<p style="font-size:16px">${esc(custom).replace(/\n/g, "<br>")}</p>`
+          : `<p>This is a reminder from Remindly.</p>`) +
         `<h3>${esc(reminder.title)}</h3>` +
-        `<p><b>Category:</b> ${esc(reminder.category)}<br><b>Due:</b> ${due} (Pakistan time)<br><b>You asked to be reminded:</b> ${esc(job.label)}</p>` +
-        (reminder.notes ? `<p>${esc(reminder.notes)}</p>` : "");
+        `<p><b>Category:</b> ${esc(reminder.category)}<br><b>Due:</b> ${due} (Pakistan time)<br><b>Reminder time:</b> ${esc(job.label)}</p>` +
+        `<p style="color:#666;font-size:12px">Sent by Remindly</p>`;
 
       let okCount = 0;
       let lastError = "";

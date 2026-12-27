@@ -1,7 +1,7 @@
 ﻿import { connectDB } from "@/lib/db";
 import Reminder from "@/models/Reminder";
 
-export type Category = "Document" | "Medicine" | "Stock" | "Bill" | "Event";
+export type Category = string;
 export type Status = "expired" | "soon" | "safe";
 
 export type ReminderItem = {
@@ -19,7 +19,7 @@ export async function getUserReminders(userId: string): Promise<ReminderItem[]> 
   return docs.map((d) => ({
     id: String(d._id),
     title: d.title,
-    category: d.category as Category,
+    category: String(d.category),
     dueDate: new Date(d.dueDate).toISOString(),
     channels: [...(d.useEmail ? (["Email"] as const) : []), ...(d.useSms ? (["SMS"] as const) : [])],
     recipients: d.people?.length ?? 0,

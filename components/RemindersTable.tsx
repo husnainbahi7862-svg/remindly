@@ -41,6 +41,7 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
   const [cat, setCat] = useState("All");
   const [st, setSt] = useState("all");
   const [busy, setBusy] = useState<string | null>(null);
+  const cats = ["All", ...Array.from(new Set(["Document", "Medicine", "Stock", "Bill", "Event", ...rows.map((r) => r.category)]))];
 
   async function remove(id: string, title: string) {
     if (!window.confirm(`Delete "${title}"?`)) return;
@@ -79,7 +80,7 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
           onChange={(e) => setCat(e.target.value)}
           className="rounded-lg border border-outline-variant bg-white px-3 py-2 text-sm"
         >
-          {categories.map((c) => (
+          {cats.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
@@ -165,4 +166,5 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
     </section>
   );
 }
+
 

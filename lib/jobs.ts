@@ -3,7 +3,8 @@
 const UNIT_MS = { days: 86400000, hours: 3600000, minutes: 60000 } as const;
 
 export function ruleLabel(r: Rule) {
-  return `${r.value} ${r.unit} before`;
+  const unit = r.value === 1 ? r.unit.slice(0, -1) : r.unit;
+  return `${r.value} ${unit} before`;
 }
 
 export function jobTimes(due: Date, rules: Rule[], now = new Date()) {

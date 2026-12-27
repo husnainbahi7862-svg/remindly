@@ -5,7 +5,6 @@ import { jobTimes, type Rule } from "@/lib/jobs";
 import Reminder from "@/models/Reminder";
 import ReminderJob from "@/models/ReminderJob";
 
-const CATEGORIES = ["Document", "Medicine", "Stock", "Bill", "Event"];
 const UNITS = ["days", "hours", "minutes"];
 
 export async function POST(req: Request) {
@@ -22,6 +21,9 @@ export async function POST(req: Request) {
     if (Number.isNaN(due.getTime())) {
       return NextResponse.json({ ok: false, message: "The date or time is not valid." }, { status: 400 });
     }
+
+    const category = String(b.category ?? "").trim().slice(0, 30) || "Event";
+    const message = String(b.message ?? "").trim().slice(0, 500);
 
     const rules: Rule[] = Array.isArray(b.rules)
       ? b.rules
@@ -43,7 +45,8 @@ export async function POST(req: Request) {
       userId: uid,
       title,
       notes: String(b.notes ?? ""),
-      category: CATEGORIES.includes(b.category) ? b.category : "Event",
+      message,
+      category,
       dueDate: due,
       rules,
       people,

@@ -31,11 +31,11 @@ const statuses = [
   ["safe", "Still safe"],
 ];
 
-export default function RemindersTable({ rows }: { rows: Row[] }) {
+export default function RemindersTable({ rows, initialStatus = "all" }: { rows: Row[]; initialStatus?: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
-  const [st, setSt] = useState("all");
+  const [st, setSt] = useState(initialStatus);
   const [target, setTarget] = useState<{ id: string; title: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -200,3 +200,4 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
     </section>
   );
 }
+

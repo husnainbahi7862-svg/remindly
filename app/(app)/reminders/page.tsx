@@ -6,8 +6,11 @@ import { daysLeft, getStatus, getUserReminders, whenText } from "@/lib/reminders
 import { readSession } from "@/lib/auth";
 import RemindersTable, { type Row } from "@/components/RemindersTable";
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await connection();
+  const { status } = await searchParams;
+  const initial = status && ["expired", "soon", "safe"].includes(status) ? status : "all";
+
   const uid = await readSession();
   const list = uid ? await getUserReminders(uid) : [];
   const rows: Row[] = list.map((r) => ({
@@ -25,10 +28,10 @@ async function Content() {
     when: whenText(r.dueDate),
     status: getStatus(r.dueDate),
   }));
-  return <RemindersTable rows={rows} />;
+  return <RemindersTable key={initial} rows={rows} initialStatus={initial} />;
 }
 
-export default function RemindersPage() {
+export default function RemindersPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex items-center justify-between gap-4">
@@ -44,7 +47,7 @@ export default function RemindersPage() {
         </Link>
       </div>
       <Suspense fallback={<p className="text-sm text-on-surface-variant">Loading...</p>}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </div>
   );

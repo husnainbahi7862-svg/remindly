@@ -8,6 +8,21 @@ import { Mail, MessageSquare, Plus, X, ImagePlus } from "lucide-react";
 type Rule = { value: number; unit: "days" | "hours" | "minutes" };
 type Person = { email: string; phone: string };
 
+export type FormInitial = {
+  id: string;
+  title: string;
+  notes: string;
+  date: string;
+  time: string;
+  category: string;
+  message: string;
+  rules: Rule[];
+  people: Person[];
+  useEmail: boolean;
+  useSms: boolean;
+  photoUrl: string;
+};
+
 const categories = ["Document", "Medicine", "Stock", "Bill", "Event"];
 const field =
   "w-full rounded-lg border border-outline-variant bg-white px-3 py-2 text-sm outline-none transition-shadow focus:border-secondary focus:ring-2 focus:ring-secondary-container";
@@ -30,19 +45,25 @@ function Label({ text, children }: { text: string; children: React.ReactNode }) 
   );
 }
 
-export default function ReminderForm() {
+export default function ReminderForm({ initial }: { initial?: FormInitial }) {
   const router = useRouter();
+  const editing = Boolean(initial);
+  const startPeople = initial && initial.people.length > 0 ? initial.people : [{ email: "", phone: "" }];
+  const isCustom = Boolean(initial && !categories.includes(initial.category));
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [rules, setRules] = useState<Rule[]>([{ value: 1, unit: "days" }]);
-  const [count, setCount] = useState(1);
-  const [people, setPeople] = useState<Person[]>([{ email: "", phone: "" }]);
-  const [useEmail, setUseEmail] = useState(true);
-  const [useSms, setUseSms] = useState(false);
-  const [photo, setPhoto] = useState("");
-  const [category, setCategory] = useState("Document");
-  const [custom, setCustom] = useState("");
-  const [message, setMessage] = useState("");
+  const [rules, setRules] = useState<Rule[]>(
+    initial && initial.rules.length > 0 ? initial.rules : [{ value: 1, unit: "days" }]
+  );
+  const [count, setCount] = useState(Math.min(startPeople.length, 5));
+  const [people, setPeople] = useState<Person[]>(startPeople.slice(0, 5));
+  const [useEmail, setUseEmail] = useState(initial ? initial.useEmail : true);
+  const [useSms, setUseSms] = useState(initial ? initial.useSms : false);
+  const [photo, setPhoto] = useState(initial?.photoUrl ?? "");
+  const [category, setCategory] = useState(isCustom ? "Other" : initial?.category ?? "Document");
+  const [custom, setCustom] = useState(isCustom ? initial?.category ?? "" : "");
+  const [message, setMessage] = useState(initial?.message ?? "");
 
   function changeCount(n: number) {
     setCount(n);
@@ -82,8 +103,8 @@ export default function ReminderForm() {
     setError("");
     setLoading(true);
     try {
-      const res = await fetch("/api/reminders", {
-        method: "POST",
+      const res = await fetch(editing ? `/api/reminders/${initial!.id}` : "/api/reminders", {
+        method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: fd.get("title"),
@@ -105,7 +126,7 @@ export default function ReminderForm() {
         setLoading(false);
         return;
       }
-      router.push("/reminders");
+      router.push(editing ? `/reminders/${initial!.id}` : "/reminders");
       router.refresh();
     } catch {
       setError("Could not reach the server.");
@@ -117,20 +138,20 @@ export default function ReminderForm() {
     <form onSubmit={onSubmit} className="space-y-6">
       <Card title="1. Reminder details">
         <Label text="Title">
-          <input required name="title" className={field} placeholder="e.g. Electricity bill" />
+          <input required name="title" defaultValue={initial?.title} className={field} placeholder="e.g. Electricity bill" />
         </Label>
         <Label text="Notes (optional, only for you)">
-          <textarea rows={2} name="notes" className={field} placeholder="Any extra detail for yourself" />
+          <textarea rows={2} name="notes" defaultValue={initial?.notes} className={field} placeholder="Any extra detail for yourself" />
         </Label>
       </Card>
 
       <Card title="2. Date and category">
         <div className="grid gap-4 sm:grid-cols-3">
           <Label text="Date">
-            <input required name="date" type="date" className={field} />
+            <input required name="date" type="date" defaultValue={initial?.date} className={field} />
           </Label>
           <Label text="Time">
-            <input name="time" type="time" defaultValue="09:00" className={field} />
+            <input name="time" type="time" defaultValue={initial?.time ?? "09:00"} className={field} />
           </Label>
           <Label text="Category">
             <select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
@@ -221,11 +242,7 @@ export default function ReminderForm() {
           </button>
         </div>
         <Label text="How many people?">
-          <select
-            value={count}
-            onChange={(e) => changeCount(Number(e.target.value))}
-            className={`${field} max-w-32`}
-          >
+          <select value={count} onChange={(e) => changeCount(Number(e.target.value))} className={`${field} max-w-32`}>
             {[1, 2, 3, 4, 5].map((n) => (
               <option key={n} value={n}>
                 {n}
@@ -270,7 +287,7 @@ export default function ReminderForm() {
             placeholder="e.g. Please pay the school fee today before 5 pm."
           />
         </Label>
-        <p className="flex justify-between text-xs text-on-surface-variant">
+        <p className="flex justify-between gap-4 text-xs text-on-surface-variant">
           <span>Everyone you chose above receives this text. If you leave it empty, a short default message is sent.</span>
           <span className="font-mono">{message.length}/500</span>
         </p>
@@ -280,20 +297,21 @@ export default function ReminderForm() {
         <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-outline-variant p-8 text-center text-sm text-on-surface-variant transition-colors hover:border-secondary">
           <ImagePlus size={24} />
           <span>{photo || "Click to choose a photo"}</span>
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? "")}
-          />
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? photo)} />
         </label>
       </Card>
+
+      {editing && (
+        <p className="text-xs text-on-surface-variant">
+          When you save, the upcoming reminder times are set again. Reminders that were already sent stay in History.
+        </p>
+      )}
 
       {error && <p className="rounded-lg bg-error-container px-4 py-3 text-sm text-error">{error}</p>}
 
       <div className="flex justify-end gap-3">
         <Link
-          href="/reminders"
+          href={editing ? `/reminders/${initial!.id}` : "/reminders"}
           className="rounded-lg border border-outline-variant px-4 py-2 text-sm transition-colors hover:bg-surface-low"
         >
           Cancel
@@ -303,7 +321,7 @@ export default function ReminderForm() {
           disabled={loading}
           className="rounded-lg bg-secondary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary disabled:opacity-60"
         >
-          {loading ? "Saving..." : "Save Reminder"}
+          {loading ? "Saving..." : editing ? "Save Changes" : "Save Reminder"}
         </button>
       </div>
     </form>

@@ -1,8 +1,10 @@
 ﻿"use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Pencil, Trash2, Mail, MessageSquare } from "lucide-react";
+import { Search, Pencil, Trash2, Mail, MessageSquare, ChevronRight } from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 export type Row = {
   id: string;
@@ -22,7 +24,6 @@ const chip = {
   safe: "bg-success-container text-success",
 };
 const label = { expired: "Date passed", soon: "Coming soon", safe: "Still safe" };
-const categories = ["All", "Document", "Medicine", "Stock", "Bill", "Event"];
 const statuses = [
   ["all", "All"],
   ["expired", "Date passed"],
@@ -30,31 +31,33 @@ const statuses = [
   ["safe", "Still safe"],
 ];
 
-function daysText(d: number) {
-  if (d < 0) return `${Math.abs(d)} days ago`;
-  if (d === 0) return "today";
-  return `in ${d} days`;
-}
-
 export default function RemindersTable({ rows }: { rows: Row[] }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
   const [st, setSt] = useState("all");
-  const [busy, setBusy] = useState<string | null>(null);
+  const [target, setTarget] = useState<{ id: string; title: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
   const cats = ["All", ...Array.from(new Set(["Document", "Medicine", "Stock", "Bill", "Event", ...rows.map((r) => r.category)]))];
 
-  async function remove(id: string, title: string) {
-    if (!window.confirm(`Delete "${title}"?`)) return;
-    setBusy(id);
+  async function confirmDelete() {
+    if (!target) return;
+    setBusy(true);
+    setError("");
     try {
-      const res = await fetch(`/api/reminders/${id}`, { method: "DELETE" });
-      if (res.ok) router.refresh();
-      else window.alert("Could not delete. Please try again.");
+      const res = await fetch(`/api/reminders/${target.id}`, { method: "DELETE" });
+      if (res.ok) {
+        setTarget(null);
+        router.refresh();
+      } else {
+        setError("Could not delete. Please try again.");
+      }
     } catch {
-      window.alert("Could not reach the server.");
+      setError("Could not reach the server.");
     }
-    setBusy(null);
+    setBusy(false);
   }
 
   const shown = rows.filter(
@@ -85,7 +88,7 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {statuses.map(([value, text]) => (
             <button
               key={value}
@@ -116,9 +119,17 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
           </thead>
           <tbody className="divide-y divide-outline-variant">
             {shown.map((r) => (
-              <tr key={r.id} className="transition-colors hover:bg-surface-low">
+              <tr
+                key={r.id}
+                tabIndex={0}
+                onClick={() => router.push(`/reminders/${r.id}`)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") router.push(`/reminders/${r.id}`);
+                }}
+                className="group cursor-pointer transition-colors hover:bg-surface-low focus:bg-surface-low focus:outline-none"
+              >
                 <td className="px-4 py-3">
-                  <p className="font-medium">{r.title}</p>
+                  <p className="font-medium group-hover:text-secondary">{r.title}</p>
                   <p className="text-xs text-on-surface-variant">{r.recipients} people</p>
                 </td>
                 <td className="px-4 py-3">{r.category}</td>
@@ -138,18 +149,27 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="flex justify-end gap-3 text-on-surface-variant">
-                    <button className="transition-colors hover:text-secondary" aria-label="Edit">
+                  <div className="flex items-center justify-end gap-3 text-on-surface-variant">
+                    <Link
+                      href={`/reminders/${r.id}/edit`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="transition-colors hover:text-secondary"
+                      aria-label="Edit"
+                    >
                       <Pencil size={16} />
-                    </button>
+                    </Link>
                     <button
-                      onClick={() => remove(r.id, r.title)}
-                      disabled={busy === r.id}
-                      className="transition-colors hover:text-error disabled:opacity-40"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setError("");
+                        setTarget({ id: r.id, title: r.title });
+                      }}
+                      className="transition-colors hover:text-error"
                       aria-label="Delete"
                     >
                       <Trash2 size={16} />
                     </button>
+                    <ChevronRight size={16} className="text-outline transition-transform group-hover:translate-x-0.5" />
                   </div>
                 </td>
               </tr>
@@ -164,9 +184,19 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
           </tbody>
         </table>
       </div>
+
+      <ConfirmDialog
+        open={target !== null}
+        title="Delete this reminder?"
+        message={`"${target?.title ?? ""}" and all of its upcoming reminder times will be removed. This cannot be undone.`}
+        busy={busy}
+        error={error}
+        onConfirm={confirmDelete}
+        onCancel={() => {
+          setTarget(null);
+          setError("");
+        }}
+      />
     </section>
   );
 }
-
-
-

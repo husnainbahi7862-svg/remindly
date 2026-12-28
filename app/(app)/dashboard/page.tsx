@@ -1,24 +1,18 @@
 ﻿import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import { AlertTriangle, Bell, Clock3, ShieldCheck, Plus } from "lucide-react";
+import { AlertTriangle, Bell, Clock3, ShieldCheck, Plus, ChevronRight } from "lucide-react";
 import { getStatus, getUserReminders, whenText } from "@/lib/reminders";
 import { readSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
-import User from "@/models/User";
 import { titleCase } from "@/lib/format";
+import User from "@/models/User";
 
 const statusStyle = {
   expired: { label: "Date passed", chip: "bg-error-container text-error", bar: "bg-error" },
   soon: { label: "Coming soon", chip: "bg-warning-container text-warning", bar: "bg-amber-500" },
   safe: { label: "Still safe", chip: "bg-success-container text-success", bar: "bg-success" },
 };
-
-function daysText(d: number) {
-  if (d < 0) return `${Math.abs(d)} days ago`;
-  if (d === 0) return "today";
-  return `in ${d} days`;
-}
 
 async function DashboardContent() {
   await connection();
@@ -94,27 +88,31 @@ async function DashboardContent() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-xl border border-outline-variant bg-white lg:col-span-2">
-          <h2 className="border-b border-outline-variant px-4 py-3 font-display font-semibold">
-            Upcoming reminders
-          </h2>
+        <section className="overflow-hidden rounded-xl border border-outline-variant bg-white lg:col-span-2">
+          <h2 className="border-b border-outline-variant px-4 py-3 font-display font-semibold">Upcoming reminders</h2>
           <ul className="divide-y divide-outline-variant">
             {upcoming.map((r) => {
               const s = statusStyle[getStatus(r.dueDate)];
               return (
-                <li key={r.id} className="flex items-center justify-between px-4 py-3 text-sm">
-                  <div>
-                    <p className="font-medium">{r.title}</p>
-                    <p className="text-xs text-on-surface-variant">
-                      {r.category} - {r.channels.join(" + ") || "No channel"} - {r.recipients} people
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.chip}`}>{s.label}</span>
-                    <p className="mt-1 font-mono text-xs text-on-surface-variant">
-                      {whenText(r.dueDate)}
-                    </p>
-                  </div>
+                <li key={r.id}>
+                  <Link
+                    href={`/reminders/${r.id}`}
+                    className="group flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-surface-low"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium group-hover:text-secondary">{r.title}</p>
+                      <p className="truncate text-xs text-on-surface-variant">
+                        {r.category} - {r.channels.join(" + ") || "No channel"} - {r.recipients} people
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <div className="text-right">
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.chip}`}>{s.label}</span>
+                        <p className="mt-1 font-mono text-xs text-on-surface-variant">{whenText(r.dueDate)}</p>
+                      </div>
+                      <ChevronRight size={16} className="text-outline transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </Link>
                 </li>
               );
             })}
@@ -157,5 +155,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-

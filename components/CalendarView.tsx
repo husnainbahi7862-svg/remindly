@@ -80,7 +80,7 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
 
         <div className="grid grid-cols-7">
           {cells.map((d, idx) => {
-            if (d === null) return <div key={idx} className="min-h-14 sm:min-h-20 border-b border-r border-outline-variant bg-surface-low/50" />;
+            if (d === null) return <div key={idx} className="min-h-14 border-b border-r border-outline-variant bg-surface-low/50 sm:min-h-20" />;
             const k = keyOf(d);
             const list = onDate(k);
             const isToday = k === today;
@@ -89,7 +89,7 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
               <button
                 key={idx}
                 onClick={() => setSelected(k)}
-                className={`min-h-14 sm:min-h-20 border-b border-r border-outline-variant p-1.5 text-left align-top transition-colors hover:bg-surface-low ${
+                className={`min-h-14 border-b border-r border-outline-variant p-1.5 text-left align-top transition-colors hover:bg-surface-low sm:min-h-20 ${
                   isSel ? "bg-secondary-container/50 ring-2 ring-inset ring-secondary" : ""
                 }`}
               >
@@ -122,14 +122,22 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
         <h2 className="mb-4 font-display text-lg font-semibold">{selected}</h2>
         <ul className="space-y-3">
           {selectedItems.map((i) => (
-            <li key={i.id} className="rounded-lg border border-outline-variant p-3 text-sm">
-              <p className="font-medium">{i.title}</p>
-              <div className="mt-1 flex items-center justify-between">
-                <span className="text-xs text-on-surface-variant">{i.category}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${chip[i.status]}`}>
-                  {label[i.status]}
-                </span>
-              </div>
+            <li key={i.id}>
+              <Link
+                href={`/reminders/${i.id}`}
+                className="group flex items-center justify-between gap-3 rounded-lg border border-outline-variant p-3 text-sm transition-colors hover:border-secondary hover:bg-surface-low"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium group-hover:text-secondary">{i.title}</p>
+                  <p className="mt-1 text-xs text-on-surface-variant">{i.category}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${chip[i.status]}`}>
+                    {label[i.status]}
+                  </span>
+                  <ChevronRight size={16} className="text-outline transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </Link>
             </li>
           ))}
           {selectedItems.length === 0 && (
@@ -146,5 +154,3 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
     </div>
   );
 }
-
-

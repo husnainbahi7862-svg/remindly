@@ -2,7 +2,7 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { daysLeft, getStatus, getUserReminders } from "@/lib/reminders";
+import { daysLeft, getStatus, getUserReminders, whenText } from "@/lib/reminders";
 import { readSession } from "@/lib/auth";
 import RemindersTable, { type Row } from "@/components/RemindersTable";
 
@@ -16,8 +16,13 @@ async function Content() {
     category: r.category,
     channels: r.channels,
     recipients: r.recipients,
-    dueDate: r.dueDate.slice(0, 10),
+    dueDate: new Date(r.dueDate).toLocaleString("en-GB", {
+      timeZone: "Asia/Karachi",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }),
     days: daysLeft(r.dueDate),
+    when: whenText(r.dueDate),
     status: getStatus(r.dueDate),
   }));
   return <RemindersTable rows={rows} />;
@@ -29,15 +34,13 @@ export default function RemindersPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold">All Reminders</h1>
-          <p className="text-sm text-on-surface-variant">
-            Search, filter and review all your reminders.
-          </p>
+          <p className="text-sm text-on-surface-variant">Search, filter and review all your reminders.</p>
         </div>
         <Link
           href="/reminders/new"
-          className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary"
+          className="flex shrink-0 items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary"
         >
-          <Plus size={16} /> Add Reminder
+          <Plus size={16} /> <span className="hidden sm:inline">Add Reminder</span>
         </Link>
       </div>
       <Suspense fallback={<p className="text-sm text-on-surface-variant">Loading...</p>}>
@@ -46,4 +49,3 @@ export default function RemindersPage() {
     </div>
   );
 }
-

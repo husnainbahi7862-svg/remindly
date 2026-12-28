@@ -12,6 +12,7 @@ export type Row = {
   recipients: number;
   dueDate: string;
   days: number;
+  when: string;
   status: "expired" | "soon" | "safe";
 };
 
@@ -123,7 +124,7 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
                 <td className="px-4 py-3">{r.category}</td>
                 <td className="px-4 py-3">
                   <p className="font-mono text-xs">{r.dueDate}</p>
-                  <p className="font-mono text-xs text-on-surface-variant">{daysText(r.days)}</p>
+                  <p className="font-mono text-xs text-on-surface-variant">{r.when}</p>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex gap-2 text-on-surface-variant">
@@ -166,5 +167,6 @@ export default function RemindersTable({ rows }: { rows: Row[] }) {
     </section>
   );
 }
+
 
 

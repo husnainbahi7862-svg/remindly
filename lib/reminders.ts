@@ -27,12 +27,30 @@ export async function getUserReminders(userId: string): Promise<ReminderItem[]> 
 }
 
 export function daysLeft(dueDate: string) {
-  return Math.ceil((new Date(dueDate).getTime() - Date.now()) / 86400000);
+  return Math.floor((new Date(dueDate).getTime() - Date.now()) / 86400000);
 }
 
 export function getStatus(dueDate: string): Status {
-  const d = daysLeft(dueDate);
-  if (d < 0) return "expired";
-  if (d <= 30) return "soon";
+  const diff = new Date(dueDate).getTime() - Date.now();
+  if (diff < 0) return "expired";
+  if (diff <= 30 * 86400000) return "soon";
   return "safe";
+}
+
+export function whenText(dueDate: string) {
+  const diff = new Date(dueDate).getTime() - Date.now();
+  const abs = Math.abs(diff);
+  const minutes = Math.round(abs / 60000);
+  if (minutes < 1) return "now";
+  let t: string;
+  if (minutes < 60) {
+    t = `${minutes} min`;
+  } else if (minutes < 1440) {
+    const h = Math.round(minutes / 60);
+    t = `${h} hour${h === 1 ? "" : "s"}`;
+  } else {
+    const d = Math.floor(abs / 86400000);
+    t = `${d} day${d === 1 ? "" : "s"}`;
+  }
+  return diff < 0 ? `${t} ago` : `in ${t}`;
 }

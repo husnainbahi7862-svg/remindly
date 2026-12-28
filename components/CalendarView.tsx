@@ -80,7 +80,7 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
 
         <div className="grid grid-cols-7">
           {cells.map((d, idx) => {
-            if (d === null) return <div key={idx} className="min-h-20 border-b border-r border-outline-variant bg-surface-low/50" />;
+            if (d === null) return <div key={idx} className="min-h-14 sm:min-h-20 border-b border-r border-outline-variant bg-surface-low/50" />;
             const k = keyOf(d);
             const list = onDate(k);
             const isToday = k === today;
@@ -89,7 +89,7 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
               <button
                 key={idx}
                 onClick={() => setSelected(k)}
-                className={`min-h-20 border-b border-r border-outline-variant p-1.5 text-left align-top transition-colors hover:bg-surface-low ${
+                className={`min-h-14 sm:min-h-20 border-b border-r border-outline-variant p-1.5 text-left align-top transition-colors hover:bg-surface-low ${
                   isSel ? "bg-secondary-container/50 ring-2 ring-inset ring-secondary" : ""
                 }`}
               >
@@ -104,7 +104,7 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
                   {list.slice(0, 2).map((i) => (
                     <div key={i.id} className="flex items-center gap-1 text-[10px] leading-tight">
                       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot[i.status]}`} />
-                      <span className="truncate">{i.title}</span>
+                      <span className="hidden truncate sm:inline">{i.title}</span>
                     </div>
                   ))}
                   {list.length > 2 && (
@@ -146,4 +146,5 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
     </div>
   );
 }
+
 

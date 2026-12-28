@@ -2,7 +2,7 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { AlertTriangle, Bell, Clock3, ShieldCheck, Plus } from "lucide-react";
-import { daysLeft, getStatus, getUserReminders } from "@/lib/reminders";
+import { getStatus, getUserReminders, whenText } from "@/lib/reminders";
 import { readSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
@@ -63,7 +63,7 @@ async function DashboardContent() {
     safe: all.filter((r) => getStatus(r.dueDate) === "safe").length,
   };
   const upcoming = all
-    .filter((r) => daysLeft(r.dueDate) >= 0)
+    .filter((r) => getStatus(r.dueDate) !== "expired")
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 5);
   const max = Math.max(counts.expired, counts.soon, counts.safe, 1);
@@ -79,7 +79,7 @@ async function DashboardContent() {
   return (
     <>
       {header}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="rounded-xl border border-outline-variant bg-white p-4">
             <div className="flex items-center justify-between">
@@ -112,7 +112,7 @@ async function DashboardContent() {
                   <div className="text-right">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.chip}`}>{s.label}</span>
                     <p className="mt-1 font-mono text-xs text-on-surface-variant">
-                      {daysText(daysLeft(r.dueDate))}
+                      {whenText(r.dueDate)}
                     </p>
                   </div>
                 </li>
@@ -157,4 +157,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
 

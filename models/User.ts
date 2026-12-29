@@ -14,6 +14,8 @@ const UserSchema = new Schema(
     resetExpires: { type: Date },
     resetSentAt: { type: Date },
     resetAttempts: { type: Number, default: 0 },
+    weeklySummary: { type: Boolean, default: true },
+    lastSummaryAt: { type: Date },
   },
   { timestamps: true }
 );

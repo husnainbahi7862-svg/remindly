@@ -28,6 +28,12 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ ok: true, name });
     }
 
+    if (b.action === "prefs") {
+      user.weeklySummary = Boolean(b.weeklySummary);
+      await user.save();
+      return NextResponse.json({ ok: true });
+    }
+
     if (b.action === "password") {
       const current = String(b.currentPassword ?? "");
       const next = String(b.newPassword ?? "");

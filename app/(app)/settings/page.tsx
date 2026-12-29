@@ -11,7 +11,9 @@ async function Content() {
   const uid = await readSession();
   await connectDB();
   const u = uid
-    ? await User.findById(uid).select("name email phone").lean<{ name: string; email: string; phone?: string }>()
+    ? await User.findById(uid)
+        .select("name email phone weeklySummary")
+        .lean<{ name: string; email: string; phone?: string; weeklySummary?: boolean }>()
     : null;
   const [first, ...rest] = titleCase(u?.name ?? "").split(" ");
   return (
@@ -20,6 +22,7 @@ async function Content() {
       lastName={rest.join(" ")}
       email={u?.email ?? ""}
       phone={u?.phone ?? ""}
+      weekly={u?.weeklySummary !== false}
     />
   );
 }
@@ -29,9 +32,7 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold">Settings</h1>
-        <p className="text-sm text-on-surface-variant">
-          Manage your profile, language and notification preferences.
-        </p>
+        <p className="text-sm text-on-surface-variant">Manage your profile, language and notification preferences.</p>
       </div>
       <Suspense fallback={<p className="text-sm text-on-surface-variant">Loading...</p>}>
         <Content />

@@ -31,11 +31,13 @@ function Toggle({
   title,
   desc,
   on,
+  disabled,
   onChange,
 }: {
   title: string;
   desc: string;
   on: boolean;
+  disabled?: boolean;
   onChange: (v: boolean) => void;
 }) {
   return (
@@ -48,8 +50,9 @@ function Toggle({
         type="button"
         role="switch"
         aria-checked={on}
+        disabled={disabled}
         onClick={() => onChange(!on)}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? "bg-secondary" : "bg-outline-variant"}`}
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${on ? "bg-secondary" : "bg-outline-variant"}`}
       >
         <span
           className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "left-5" : "left-0.5"}`}
@@ -74,15 +77,26 @@ function Note({ msg }: { msg: Msg }) {
   );
 }
 
-export default function SettingsForm({ firstName, lastName, email, phone }: { firstName: string; lastName: string; email: string; phone: string }) {
+export default function SettingsForm({
+  firstName,
+  lastName,
+  email,
+  phone,
+  weekly,
+}: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  weekly: boolean;
+}) {
   const router = useRouter();
   const [first, setFirst] = useState(firstName);
   const [last, setLast] = useState(lastName);
   const [phoneNo, setPhoneNo] = useState(phone);
-  const [emailOn, setEmailOn] = useState(true);
-  const [smsOn, setSmsOn] = useState(true);
-  const [weekly, setWeekly] = useState(true);
+  const [weeklyOn, setWeeklyOn] = useState(weekly);
   const [profileMsg, setProfileMsg] = useState<Msg>(null);
+  const [prefMsg, setPrefMsg] = useState<Msg>(null);
   const [pwMsg, setPwMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
 
@@ -110,6 +124,28 @@ export default function SettingsForm({ firstName, lastName, email, phone }: { fi
       setProfileMsg({ ok: false, text: "Could not reach the server." });
     }
     setBusy(false);
+  }
+
+  async function toggleWeekly(next: boolean) {
+    const before = weeklyOn;
+    setWeeklyOn(next);
+    setPrefMsg(null);
+    try {
+      const res = await fetch("/api/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "prefs", weeklySummary: next }),
+      });
+      if (res.ok) {
+        setPrefMsg({ ok: true, text: next ? "Weekly summary is on." : "Weekly summary is off." });
+      } else {
+        setWeeklyOn(before);
+        setPrefMsg({ ok: false, text: "Could not save. Please try again." });
+      }
+    } catch {
+      setWeeklyOn(before);
+      setPrefMsg({ ok: false, text: "Could not reach the server." });
+    }
   }
 
   async function savePassword(e: React.FormEvent<HTMLFormElement>) {
@@ -165,35 +201,22 @@ export default function SettingsForm({ firstName, lastName, email, phone }: { fi
               <input type="tel" className={field} placeholder="+92..." value={phoneNo} onChange={(e) => setPhoneNo(e.target.value)} />
             </Label>
             <Label text="Time zone">
-              <input readOnly className={field + " bg-surface-low text-on-surface-variant"} value="Pakistan Standard Time (PKT, UTC+5)" />
+              <input
+                readOnly
+                className={`${field} bg-surface-low text-on-surface-variant`}
+                value="Pakistan Standard Time (PKT, UTC+5)"
+              />
             </Label>
-          </div>
-        </Card>
-
-        <Card title="Language and notifications" hint="Choose how Remindly talks to you.">
-          <div className="grid gap-4 sm:grid-cols-2">
             <Label text="Interface language">
               <select className={field} defaultValue="English">
-                <option>English</option>
-                <option>Urdu</option>
+                <option value="English">English</option>
+                <option value="Urdu" disabled>
+                  Urdu (coming soon)
+                </option>
               </select>
             </Label>
-            <Label text="Default reminder time">
-              <select className={field} defaultValue="1 day before">
-                <option>1 hour before</option>
-                <option>12 hours before</option>
-                <option>1 day before</option>
-                <option>7 days before</option>
-              </select>
-            </Label>
-          </div>
-          <div className="space-y-4 border-t border-outline-variant pt-4">
-            <Toggle title="Email notifications" desc="Receive reminders by email." on={emailOn} onChange={setEmailOn} />
-            <Toggle title="SMS notifications" desc="Receive reminders by SMS." on={smsOn} onChange={setSmsOn} />
-            <Toggle title="Weekly summary email" desc="One email a week with what is about to expire." on={weekly} onChange={setWeekly} />
           </div>
         </Card>
-
         <Note msg={profileMsg} />
         <div className="flex justify-end">
           <button
@@ -205,6 +228,16 @@ export default function SettingsForm({ firstName, lastName, email, phone }: { fi
           </button>
         </div>
       </form>
+
+      <Card title="Notifications" hint="Choose Email or SMS for each reminder when you add it.">
+        <Toggle
+          title="Weekly summary email"
+          desc="One email a week with what is coming soon and what has passed."
+          on={weeklyOn}
+          onChange={toggleWeekly}
+        />
+        <Note msg={prefMsg} />
+      </Card>
 
       <form onSubmit={savePassword} className="space-y-4">
         <Card title="Change password" hint="Use at least 8 characters.">
@@ -234,5 +267,3 @@ export default function SettingsForm({ firstName, lastName, email, phone }: { fi
     </div>
   );
 }
-
-

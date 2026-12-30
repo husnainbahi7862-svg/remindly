@@ -1,7 +1,9 @@
 ﻿import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
-import { getUserReminders } from "@/lib/reminders";
+import { titleCase } from "@/lib/format";
+import { loadReport } from "@/lib/report-data";
+import { buildReportPdf } from "@/lib/report";
 import { buildSummary } from "@/lib/summary";
 import User from "@/models/User";
 
@@ -23,9 +25,27 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const force = url.searchParams.get("force") === "1";
+    const wantPdf = url.searchParams.get("pdf") === "1";
+    const only = url.searchParams.get("email")?.toLowerCase().trim();
     const link = url.origin;
 
     await connectDB();
+
+    if (wantPdf) {
+      const target = only
+        ? await User.findOne({ email: only, verified: true }).select("name email").lean<UserLean>()
+        : await User.findOne({ verified: true }).select("name email").lean<UserLean>();
+      if (!target) return NextResponse.json({ ok: false, message: "No user found." }, { status: 404 });
+      const report = await loadReport(String(target._id), titleCase(target.name));
+      const pdf = await buildReportPdf(report);
+      return new NextResponse(new Blob([new Uint8Array(pdf)], { type: "application/pdf" }), {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": 'inline; filename="remindly-weekly-report.pdf"',
+        },
+      });
+    }
+
     const users = await User.find({ verified: true, weeklySummary: { $ne: false } })
       .select("name email lastSummaryAt")
       .limit(25)
@@ -39,18 +59,25 @@ export async function GET(req: Request) {
         result.skipped++;
         continue;
       }
-      const items = await getUserReminders(String(u._id));
-      if (items.length === 0) {
-        result.skipped++;
-        continue;
-      }
       try {
-        const { subject, html } = buildSummary(u.name, items, link);
-        await sendMail(u.email, subject, html);
+        const report = await loadReport(String(u._id), titleCase(u.name));
+        if (report.reminders.length === 0) {
+          result.skipped++;
+          continue;
+        }
+        const { subject, html } = buildSummary(report, link);
+        const pdf = await buildReportPdf(report);
+        await sendMail(u.email, subject, html, [
+          {
+            filename: `remindly-weekly-report-${new Date().toISOString().slice(0, 10)}.pdf`,
+            content: Buffer.from(pdf),
+            contentType: "application/pdf",
+          },
+        ]);
         await User.updateOne({ _id: u._id }, { lastSummaryAt: new Date() });
         result.sent++;
       } catch (e) {
-        console.error("Summary email failed:", e);
+        console.error("Weekly report failed:", e);
         result.failed++;
       }
     }

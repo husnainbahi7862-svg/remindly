@@ -231,8 +231,8 @@ export default function SettingsForm({
 
       <Card title="Notifications" hint="Choose Email or SMS for each reminder when you add it.">
         <Toggle
-          title="Weekly summary email"
-          desc="One email a week with what is coming soon and what has passed."
+          title="Weekly report (PDF by email)"
+          desc="A PDF report every week: what was sent, what is coming and the full details of each reminder."
           on={weeklyOn}
           onChange={toggleWeekly}
         />
@@ -267,3 +267,5 @@ export default function SettingsForm({
     </div>
   );
 }
+
+

@@ -112,7 +112,12 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           <Row label="Due">{fmt(r.dueDate)} (Pakistan time)</Row>
           <Row label="Status">{st.text}</Row>
           <Row label="Notes">{r.notes ? r.notes : <span className="text-on-surface-variant">No notes</span>}</Row>
-          {r.photoUrl ? <Row label="Photo">{r.photoUrl}</Row> : null}
+          {r.photoUrl && r.photoUrl.startsWith("http") ? (
+            <Row label="Photo">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={r.photoUrl} alt={r.title} className="max-h-56 rounded-lg border border-outline-variant object-cover" />
+            </Row>
+          ) : null}
         </Card>
 
         <Card title="Message that is sent">
@@ -182,3 +187,4 @@ export default function ReminderDetailPage({ params }: { params: Promise<{ id: s
     </div>
   );
 }
+

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mail, MessageSquare, Plus, X, ImagePlus } from "lucide-react";
+import { Mail, MessageSquare, Plus, X } from "lucide-react";
+import PhotoUpload from "@/components/PhotoUpload";
 
 type Rule = { value: number; unit: "days" | "hours" | "minutes" };
 type Person = { email: string; phone: string };
@@ -117,7 +118,7 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
           people,
           useEmail,
           useSms,
-          photoUrl: photo,
+          photoUrl: photo.startsWith("http") ? photo : "",
         }),
       });
       const out = await res.json();
@@ -293,13 +294,7 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
         </p>
       </Card>
 
-      <Card title="6. Photo (optional)">
-        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-outline-variant p-8 text-center text-sm text-on-surface-variant transition-colors hover:border-secondary">
-          <ImagePlus size={24} />
-          <span>{photo || "Click to choose a photo"}</span>
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? photo)} />
-        </label>
-      </Card>
+      <Card title="6. Photo (optional)"><PhotoUpload value={photo} onChange={setPhoto} /></Card>
 
       {editing && (
         <p className="text-xs text-on-surface-variant">
@@ -327,3 +322,4 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
     </form>
   );
 }
+

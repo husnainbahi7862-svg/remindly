@@ -31,7 +31,7 @@ export function buildSummary(d: ReportData, link: string) {
     `<div style="background:#131b2e;padding:22px 24px;border-radius:12px 12px 0 0"><div style="color:#ffffff;font-size:20px;font-weight:700">Remindly</div><div style="color:#c7d2f0;font-size:13px;margin-top:3px">Weekly report: ${esc(d.from)} - ${esc(d.to)}</div></div>` +
     `<div style="border:1px solid #e3e6f0;border-top:0;border-radius:0 0 12px 12px;padding:22px 24px">` +
     `<p style="margin:0 0 16px;font-size:15px">Hello ${esc(d.name)}, here is how your reminders did this week.</p>` +
-    `<table width="100%" cellspacing="0" cellpadding="0"><tr>${tile("Created this week", t.createdThisWeek, "#4b41e1")}${tile("Sent this week", t.sent, "#006c4a")}${tile("Failed this week", t.failed, t.failed > 0 ? "#bf0715" : "#6b7280")}${tile("Total reminders", t.all, "#131b2e")}</tr></table>` +
+    `<table width="100%" cellspacing="0" cellpadding="0"><tr>${tile("Created this week", t.createdThisWeek, "#4b41e1")}${tile("Emails sent this week", t.sent, "#006c4a")}${tile("Failed this week", t.failed, t.failed > 0 ? "#bf0715" : "#6b7280")}${tile("Total reminders", t.all, "#131b2e")}</tr></table>` +
     `<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:4px"><tr>${tile("Coming soon", t.soon, "#904d00")}${tile("Date passed", t.expired, "#bf0715")}${tile("Still safe", t.safe, "#006c4a")}${tile("Waiting to be sent", t.scheduledAhead, "#4b41e1")}</tr></table>` +
     alert +
     `<h3 style="margin:26px 0 4px;font-size:15px">Next up</h3>` +
@@ -44,3 +44,4 @@ export function buildSummary(d: ReportData, link: string) {
 
   return { subject, html };
 }
+

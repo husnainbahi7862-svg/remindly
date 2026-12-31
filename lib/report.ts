@@ -200,7 +200,7 @@ export async function buildReportPdf(d: ReportData): Promise<Uint8Array> {
 
     rows.push({
       label: "Message",
-      parts: [{ text: r.message ? r.message.slice(0, 300) : "Default message", color: r.message ? col.ink : col.mute }],
+      parts: [{ text: r.message ? r.message.slice(0, 300) : "Default message: This is a reminder from Remindly.", color: r.message ? col.ink : col.mute }],
     });
     if (r.notes) rows.push({ label: "Notes", parts: [{ text: r.notes.slice(0, 200) }] });
     rows.push({ label: "Added on", parts: [{ text: fmt(r.createdAt) }] });
@@ -249,7 +249,7 @@ export async function buildReportPdf(d: ReportData): Promise<Uint8Array> {
   const bw = (CW - 24) / 4;
   const row1: [string, number, Col][] = [
     ["Created this week", t.createdThisWeek, col.indigo],
-    ["Sent this week", t.sent, col.green],
+    ["Emails sent this week", t.sent, col.green],
     ["Failed this week", t.failed, t.failed > 0 ? col.red : col.mute],
     ["Total reminders", t.all, col.ink],
   ];
@@ -356,3 +356,4 @@ export async function buildReportPdf(d: ReportData): Promise<Uint8Array> {
 
   return doc.save();
 }
+

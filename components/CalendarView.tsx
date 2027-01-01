@@ -58,14 +58,14 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
               className="rounded-lg border border-outline-variant p-1.5 transition-colors hover:bg-surface-low"
               aria-label="Previous month"
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={18} className="rtl:rotate-180" />
             </button>
             <button
               onClick={() => move(1)}
               className="rounded-lg border border-outline-variant p-1.5 transition-colors hover:bg-surface-low"
               aria-label="Next month"
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={18} className="rtl:rotate-180" />
             </button>
           </div>
         </div>
@@ -80,7 +80,7 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
 
         <div className="grid grid-cols-7">
           {cells.map((d, idx) => {
-            if (d === null) return <div key={idx} className="min-h-14 border-b border-r border-outline-variant bg-surface-low/50 sm:min-h-20" />;
+            if (d === null) return <div key={idx} className="min-h-14 border-b border-e border-outline-variant bg-surface-low/50 sm:min-h-20" />;
             const k = keyOf(d);
             const list = onDate(k);
             const isToday = k === today;
@@ -89,7 +89,7 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
               <button
                 key={idx}
                 onClick={() => setSelected(k)}
-                className={`min-h-14 border-b border-r border-outline-variant p-1.5 text-left align-top transition-colors hover:bg-surface-low sm:min-h-20 ${
+                className={`min-h-14 border-b border-e border-outline-variant p-1.5 text-start align-top transition-colors hover:bg-surface-low sm:min-h-20 ${
                   isSel ? "bg-secondary-container/50 ring-2 ring-inset ring-secondary" : ""
                 }`}
               >
@@ -135,7 +135,7 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${chip[i.status]}`}>
                     {label[i.status]}
                   </span>
-                  <ChevronRight size={16} className="text-outline transition-transform group-hover:translate-x-0.5" />
+                  <ChevronRight size={16} className="rtl:rotate-180 text-outline transition-transform group-hover:translate-x-0.5" />
                 </div>
               </Link>
             </li>
@@ -154,3 +154,4 @@ export default function CalendarView({ items, today }: { items: CalItem[]; today
     </div>
   );
 }
+

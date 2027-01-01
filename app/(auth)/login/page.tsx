@@ -67,12 +67,12 @@ export default function LoginPage() {
               name="password"
               type={show ? "text" : "password"}
               placeholder="Your password"
-              className={`${field} pr-10`}
+              className={`${field} pe-10`}
             />
             <button
               type="button"
               onClick={() => setShow((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-outline transition-colors hover:text-on-surface"
+              className="absolute end-3 top-1/2 -translate-y-1/2 text-outline transition-colors hover:text-on-surface"
               aria-label="Show or hide password"
             >
               {show ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -100,5 +100,6 @@ export default function LoginPage() {
     </div>
   );
 }
+
 
 

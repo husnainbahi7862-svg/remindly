@@ -99,10 +99,10 @@ export default function HistoryView({ entries }: { entries: Entry[] }) {
           {entries.length === 0 ? (
             <p className="text-sm text-on-surface-variant">Nothing here yet.</p>
           ) : (
-            <ol className="space-y-4 border-l border-outline-variant pl-4">
+            <ol className="space-y-4 border-s border-outline-variant ps-4">
               {entries.slice(0, 5).map((e) => (
                 <li key={e.id} className="relative text-sm">
-                  <span className="absolute -left-[26px] top-0.5 bg-white">
+                  <span className="absolute -start-[26px] top-0.5 bg-white">
                     {e.status === "Sent" ? (
                       <CheckCircle2 size={18} className="text-success" />
                     ) : (
@@ -122,3 +122,4 @@ export default function HistoryView({ entries }: { entries: Entry[] }) {
     </div>
   );
 }
+

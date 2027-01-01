@@ -107,7 +107,7 @@ export default function LandingPage() {
                 href="/register"
                 className="flex items-center gap-2 rounded-lg bg-secondary px-5 py-3 text-sm font-medium text-white shadow-md shadow-secondary/30 transition-all hover:-translate-y-0.5 hover:bg-primary"
               >
-                Create free account <ArrowRight size={16} />
+                Create free account <ArrowRight size={16} className="rtl:rotate-180" />
               </Link>
               <a
                 href="#how"
@@ -133,7 +133,7 @@ export default function LandingPage() {
               <span className="h-2.5 w-2.5 rounded-full bg-error/60" />
               <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
               <span className="h-2.5 w-2.5 rounded-full bg-success/60" />
-              <span className="ml-3 text-xs text-on-surface-variant">Dashboard</span>
+              <span className="ms-3 text-xs text-on-surface-variant">Dashboard</span>
             </div>
             <div className="grid grid-cols-3 gap-3 p-4">
               {[
@@ -286,7 +286,7 @@ export default function LandingPage() {
             href="/register"
             className="mt-6 inline-flex items-center gap-2 rounded-lg bg-secondary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-white hover:text-primary"
           >
-            Create free account <ArrowRight size={16} />
+            Create free account <ArrowRight size={16} className="rtl:rotate-180" />
           </Link>
         </div>
       </section>
@@ -327,3 +327,4 @@ export default function LandingPage() {
     </div>
   );
 }
+

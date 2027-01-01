@@ -85,7 +85,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <Link href="/reminders" className="mb-2 inline-flex items-center gap-1 text-sm text-secondary hover:underline">
-            <ArrowLeft size={14} /> All Reminders
+            <ArrowLeft size={14} className="rtl:rotate-180" /> All Reminders
           </Link>
           <h1 className="break-words font-display text-2xl font-bold">{r.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-on-surface-variant">
@@ -187,4 +187,5 @@ export default function ReminderDetailPage({ params }: { params: Promise<{ id: s
     </div>
   );
 }
+
 

@@ -106,7 +106,7 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-start text-sm">
           <thead className="bg-surface-low text-xs uppercase text-on-surface-variant">
             <tr>
               <th className="px-4 py-3">Reminder</th>
@@ -114,7 +114,7 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Channels</th>
               <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3 text-end">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant">
@@ -169,7 +169,7 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
                     >
                       <Trash2 size={16} />
                     </button>
-                    <ChevronRight size={16} className="text-outline transition-transform group-hover:translate-x-0.5" />
+                    <ChevronRight size={16} className="rtl:rotate-180 text-outline transition-transform group-hover:translate-x-0.5" />
                   </div>
                 </td>
               </tr>
@@ -200,4 +200,5 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
     </section>
   );
 }
+
 

@@ -15,20 +15,23 @@ import {
   LogOut,
   ShieldCheck,
 } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
+import type { Key } from "@/lib/i18n";
 
-const links = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/reminders", label: "All Reminders", icon: Bell },
-  { href: "/reminders/new", label: "Add Reminder", icon: PlusCircle },
-  { href: "/history", label: "Reminder History", icon: History },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/settings", label: "Settings", icon: Settings },
+const links: { href: string; key: Key; icon: typeof Bell }[] = [
+  { href: "/dashboard", key: "nav.dashboard", icon: LayoutDashboard },
+  { href: "/reminders", key: "nav.reminders", icon: Bell },
+  { href: "/reminders/new", key: "nav.add", icon: PlusCircle },
+  { href: "/history", key: "nav.history", icon: History },
+  { href: "/calendar", key: "nav.calendar", icon: CalendarDays },
+  { href: "/settings", key: "nav.settings", icon: Settings },
 ];
 
 export default function MobileNav({ name, email }: { name: string; email: string }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useT();
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -42,7 +45,7 @@ export default function MobileNav({ name, email }: { name: string; email: string
       <div className="flex items-center gap-2">
         <button
           onClick={() => setOpen(true)}
-          aria-label="Open menu"
+          aria-label={t("nav.openMenu")}
           className="rounded-lg p-2 transition-colors hover:bg-surface-low"
         >
           <Menu size={22} />
@@ -53,7 +56,7 @@ export default function MobileNav({ name, email }: { name: string; email: string
       {open && (
         <div className="fixed inset-0 z-50">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-primary text-on-primary-container shadow-xl">
+          <aside className="absolute inset-y-0 start-0 flex w-72 flex-col bg-primary text-on-primary-container shadow-xl">
             <div className="flex items-center justify-between px-5 py-5">
               <span className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary text-white">
@@ -61,13 +64,13 @@ export default function MobileNav({ name, email }: { name: string; email: string
                 </span>
                 <span className="font-display text-lg font-bold text-white">Remindly</span>
               </span>
-              <button onClick={() => setOpen(false)} aria-label="Close menu" className="p-1 hover:text-white">
+              <button onClick={() => setOpen(false)} aria-label={t("nav.closeMenu")} className="p-1 hover:text-white">
                 <X size={22} />
               </button>
             </div>
 
             <nav className="flex-1 space-y-1 px-3">
-              {links.map(({ href, label, icon: Icon }) => (
+              {links.map(({ href, key, icon: Icon }) => (
                 <Link
                   key={href}
                   href={href}
@@ -77,7 +80,7 @@ export default function MobileNav({ name, email }: { name: string; email: string
                   }`}
                 >
                   <Icon size={18} />
-                  {label}
+                  {t(key)}
                 </Link>
               ))}
             </nav>
@@ -93,7 +96,7 @@ export default function MobileNav({ name, email }: { name: string; email: string
                 </div>
               </div>
               <button onClick={logout} className="flex items-center gap-2 text-sm hover:text-white">
-                <LogOut size={16} /> Logout
+                <LogOut size={16} /> {t("nav.logout")}
               </button>
             </div>
           </aside>

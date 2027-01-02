@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 async function shrink(file: File): Promise<Blob> {
   const bmp = await createImageBitmap(file);
@@ -21,6 +22,7 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 export default function PhotoUpload({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const hasPhoto = value.startsWith("http");
@@ -29,11 +31,11 @@ export default function PhotoUpload({ value, onChange }: { value: string; onChan
     if (!file) return;
     setError("");
     if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file.");
+      setError(t("photo.err.file"));
       return;
     }
     if (file.size > 15 * 1024 * 1024) {
-      setError("This photo is too large. Please choose one under 15 MB.");
+      setError(t("photo.err.size"));
       return;
     }
     setBusy(true);
@@ -67,13 +69,13 @@ export default function PhotoUpload({ value, onChange }: { value: string; onChan
     return (
       <div className="space-y-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={value} alt="Reminder photo" className="max-h-64 rounded-lg border border-outline-variant object-cover" />
+        <img src={value} alt={t("photo.alt")} className="max-h-64 rounded-lg border border-outline-variant object-cover" />
         <button
           type="button"
           onClick={() => onChange("")}
           className="flex items-center gap-2 rounded-lg border border-outline-variant px-3 py-1.5 text-sm text-error transition-colors hover:bg-error-container"
         >
-          <Trash2 size={14} /> Remove photo
+          <Trash2 size={14} /> {t("photo.remove")}
         </button>
       </div>
     );
@@ -83,7 +85,7 @@ export default function PhotoUpload({ value, onChange }: { value: string; onChan
     <div className="space-y-3">
       <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-outline-variant p-8 text-center text-sm text-on-surface-variant transition-colors hover:border-secondary">
         <ImagePlus size={24} />
-        <span>{busy ? "Uploading..." : "Click to choose a photo"}</span>
+        <span>{busy ? t("photo.uploading") : t("photo.choose")}</span>
         <input
           type="file"
           accept="image/*"

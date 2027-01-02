@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { readSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import { getT } from "@/lib/i18n/server";
 import Reminder from "@/models/Reminder";
 import ReminderForm, { type FormInitial } from "@/components/ReminderForm";
 
@@ -54,14 +55,15 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   return <ReminderForm initial={initial} />;
 }
 
-export default function EditReminderPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditReminderPage({ params }: { params: Promise<{ id: string }> }) {
+  const { t } = await getT();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold">Edit Reminder</h1>
-        <p className="text-sm text-on-surface-variant">Change anything you like and save.</p>
+        <h1 className="font-display text-2xl font-bold">{t("edit.title")}</h1>
+        <p className="text-sm text-on-surface-variant">{t("edit.subtitle")}</p>
       </div>
-      <Suspense fallback={<p className="text-sm text-on-surface-variant">Loading...</p>}>
+      <Suspense fallback={<p className="text-sm text-on-surface-variant">...</p>}>
         <Content params={params} />
       </Suspense>
     </div>

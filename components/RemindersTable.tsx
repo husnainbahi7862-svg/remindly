@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, Pencil, Trash2, Mail, MessageSquare, ChevronRight } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { useT } from "@/lib/i18n/client";
+import { catLabel, type Key } from "@/lib/i18n";
 
 export type Row = {
   id: string;
@@ -23,16 +25,11 @@ const chip = {
   soon: "bg-warning-container text-warning",
   safe: "bg-success-container text-success",
 };
-const label = { expired: "Date passed", soon: "Coming soon", safe: "Still safe" };
-const statuses = [
-  ["all", "All"],
-  ["expired", "Date passed"],
-  ["soon", "Coming soon"],
-  ["safe", "Still safe"],
-];
+const statuses = ["all", "expired", "soon", "safe"] as const;
 
 export default function RemindersTable({ rows, initialStatus = "all" }: { rows: Row[]; initialStatus?: string }) {
   const router = useRouter();
+  const { t } = useT();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
   const [st, setSt] = useState(initialStatus);
@@ -40,7 +37,7 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const cats = ["All", ...Array.from(new Set(["Document", "Medicine", "Stock", "Bill", "Event", ...rows.map((r) => r.category)]))];
+  const cats = Array.from(new Set(["Document", "Medicine", "Stock", "Bill", "Event", ...rows.map((r) => r.category)]));
 
   async function confirmDelete() {
     if (!target) return;
@@ -52,10 +49,10 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
         setTarget(null);
         router.refresh();
       } else {
-        setError("Could not delete. Please try again.");
+        setError(t("rem.deleteFail"));
       }
     } catch {
-      setError("Could not reach the server.");
+      setError(t("rem.serverFail"));
     }
     setBusy(false);
   }
@@ -75,7 +72,7 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by title..."
+            placeholder={t("rem.search")}
             className="w-full bg-transparent text-sm outline-none"
           />
         </div>
@@ -84,22 +81,25 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
           onChange={(e) => setCat(e.target.value)}
           className="rounded-lg border border-outline-variant bg-white px-3 py-2 text-sm"
         >
+          <option value="All">{t("rem.all")}</option>
           {cats.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {catLabel(t, c)}
+            </option>
           ))}
         </select>
         <div className="flex flex-wrap gap-2">
-          {statuses.map(([value, text]) => (
+          {statuses.map((s) => (
             <button
-              key={value}
-              onClick={() => setSt(value)}
+              key={s}
+              onClick={() => setSt(s)}
               className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                st === value
+                st === s
                   ? "bg-primary text-white"
                   : "bg-surface-container text-on-surface-variant hover:bg-surface-high"
               }`}
             >
-              {text}
+              {s === "all" ? t("rem.all") : t(`status.${s}` as Key)}
             </button>
           ))}
         </div>
@@ -109,12 +109,12 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
         <table className="w-full text-start text-sm">
           <thead className="bg-surface-low text-xs uppercase text-on-surface-variant">
             <tr>
-              <th className="px-4 py-3">Reminder</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Date</th>
-              <th className="px-4 py-3">Channels</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-end">Actions</th>
+              <th className="px-4 py-3 text-start">{t("rem.col.reminder")}</th>
+              <th className="px-4 py-3 text-start">{t("rem.col.category")}</th>
+              <th className="px-4 py-3 text-start">{t("rem.col.date")}</th>
+              <th className="px-4 py-3 text-start">{t("rem.col.channels")}</th>
+              <th className="px-4 py-3 text-start">{t("rem.col.status")}</th>
+              <th className="px-4 py-3 text-end">{t("rem.col.actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant">
@@ -130,9 +130,11 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
               >
                 <td className="px-4 py-3">
                   <p className="font-medium group-hover:text-secondary">{r.title}</p>
-                  <p className="text-xs text-on-surface-variant">{r.recipients} people</p>
+                  <p className="text-xs text-on-surface-variant">
+                    {r.recipients === 1 ? t("common.people1") : t("common.people", { n: r.recipients })}
+                  </p>
                 </td>
-                <td className="px-4 py-3">{r.category}</td>
+                <td className="px-4 py-3">{catLabel(t, r.category)}</td>
                 <td className="px-4 py-3">
                   <p className="font-mono text-xs">{r.dueDate}</p>
                   <p className="font-mono text-xs text-on-surface-variant">{r.when}</p>
@@ -145,7 +147,7 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
                 </td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${chip[r.status]}`}>
-                    {label[r.status]}
+                    {t(`status.${r.status}` as Key)}
                   </span>
                 </td>
                 <td className="px-4 py-3">
@@ -154,7 +156,7 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
                       href={`/reminders/${r.id}/edit`}
                       onClick={(e) => e.stopPropagation()}
                       className="transition-colors hover:text-secondary"
-                      aria-label="Edit"
+                      aria-label={t("common.edit")}
                     >
                       <Pencil size={16} />
                     </Link>
@@ -165,7 +167,7 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
                         setTarget({ id: r.id, title: r.title });
                       }}
                       className="transition-colors hover:text-error"
-                      aria-label="Delete"
+                      aria-label={t("common.delete")}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -177,7 +179,7 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
             {shown.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-on-surface-variant">
-                  No reminders to show.
+                  {t("rem.none")}
                 </td>
               </tr>
             )}
@@ -187,8 +189,8 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
 
       <ConfirmDialog
         open={target !== null}
-        title="Delete this reminder?"
-        message={`"${target?.title ?? ""}" and all of its upcoming reminder times will be removed. This cannot be undone.`}
+        title={t("rem.deleteTitle")}
+        message={t("rem.deleteMsg", { title: target?.title ?? "" })}
         busy={busy}
         error={error}
         onConfirm={confirmDelete}
@@ -200,5 +202,3 @@ export default function RemindersTable({ rows, initialStatus = "all" }: { rows: 
     </section>
   );
 }
-
-

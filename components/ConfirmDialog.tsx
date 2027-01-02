@@ -2,12 +2,13 @@
 
 import { useEffect } from "react";
 import { AlertTriangle } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 export default function ConfirmDialog({
   open,
   title,
   message,
-  confirmText = "Delete",
+  confirmText,
   busy = false,
   error = "",
   onConfirm,
@@ -22,6 +23,8 @@ export default function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useT();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -49,14 +52,14 @@ export default function ConfirmDialog({
             disabled={busy}
             className="rounded-lg border border-outline-variant px-4 py-2 text-sm transition-colors hover:bg-surface-low disabled:opacity-50"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             onClick={onConfirm}
             disabled={busy}
             className="rounded-lg bg-error px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {busy ? "Deleting..." : confirmText}
+            {busy ? t("common.deleting") : (confirmText ?? t("common.delete"))}
           </button>
         </div>
       </div>

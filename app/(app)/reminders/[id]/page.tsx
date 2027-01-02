@@ -5,8 +5,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Pencil, Mail, MessageSquare } from "lucide-react";
 import { readSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
-import { getStatus, whenText } from "@/lib/reminders";
-import { ruleLabel, type Rule } from "@/lib/jobs";
+import { getStatus } from "@/lib/reminders";
+import { getT } from "@/lib/i18n/server";
+import { catLabel, ruleLabelT, ruleText, type Key } from "@/lib/i18n";
+import { whenTextT } from "@/lib/i18n/when";
 import Reminder from "@/models/Reminder";
 import ReminderJob from "@/models/ReminderJob";
 import DeleteReminderButton from "@/components/DeleteReminderButton";
@@ -28,16 +30,16 @@ type JobLean = { _id: unknown; sendAt: Date; label: string; status: string; last
 const fmt = (d: Date | string) =>
   new Date(d).toLocaleString("en-GB", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" });
 
-const statusChip = {
-  expired: { text: "Date passed", cls: "bg-error-container text-error" },
-  soon: { text: "Coming soon", cls: "bg-warning-container text-warning" },
-  safe: { text: "Still safe", cls: "bg-success-container text-success" },
+const statusCls = {
+  expired: "bg-error-container text-error",
+  soon: "bg-warning-container text-warning",
+  safe: "bg-success-container text-success",
 };
-const jobChip: Record<string, { text: string; cls: string }> = {
-  pending: { text: "Scheduled", cls: "bg-secondary-container text-on-secondary-container" },
-  processing: { text: "Sending", cls: "bg-warning-container text-warning" },
-  sent: { text: "Sent", cls: "bg-success-container text-success" },
-  failed: { text: "Failed", cls: "bg-error-container text-error" },
+const jobCls: Record<string, string> = {
+  pending: "bg-secondary-container text-on-secondary-container",
+  processing: "bg-warning-container text-warning",
+  sent: "bg-success-container text-success",
+  failed: "bg-error-container text-error",
 };
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
@@ -60,6 +62,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 async function Content({ params }: { params: Promise<{ id: string }> }) {
   await connection();
+  const { t } = await getT();
   const { id } = await params;
   const uid = await readSession();
   if (!uid) notFound();
@@ -76,23 +79,23 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
 
   const jobs = await ReminderJob.find({ reminderId: id }).sort({ sendAt: 1 }).lean<JobLean[]>();
   const iso = new Date(r.dueDate).toISOString();
-  const st = statusChip[getStatus(iso)];
+  const st = getStatus(iso);
   const people = r.people ?? [];
-  const rules = (r.rules ?? []).map((x) => ruleLabel({ value: x.value, unit: x.unit as Rule["unit"] }));
+  const rules = (r.rules ?? []).map((x) => ruleText(x.value, x.unit, t));
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <Link href="/reminders" className="mb-2 inline-flex items-center gap-1 text-sm text-secondary hover:underline">
-            <ArrowLeft size={14} className="rtl:rotate-180" /> All Reminders
+            <ArrowLeft size={14} className="rtl:rotate-180" /> {t("nav.reminders")}
           </Link>
           <h1 className="break-words font-display text-2xl font-bold">{r.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-on-surface-variant">
-            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{st.text}</span>
-            <span>{r.category}</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusCls[st]}`}>{t(`status.${st}` as Key)}</span>
+            <span>{catLabel(t, r.category)}</span>
             <span>-</span>
-            <span>{whenText(iso)}</span>
+            <span>{whenTextT(iso, t)}</span>
           </div>
         </div>
         <div className="flex gap-3">
@@ -100,77 +103,78 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
             href={`/reminders/${id}/edit`}
             className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary"
           >
-            <Pencil size={16} /> Edit
+            <Pencil size={16} /> {t("common.edit")}
           </Link>
           <DeleteReminderButton id={id} title={r.title} />
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Details">
-          <Row label="Category">{r.category}</Row>
-          <Row label="Due">{fmt(r.dueDate)} (Pakistan time)</Row>
-          <Row label="Status">{st.text}</Row>
-          <Row label="Notes">{r.notes ? r.notes : <span className="text-on-surface-variant">No notes</span>}</Row>
+        <Card title={t("det.details")}>
+          <Row label={t("det.category")}>{catLabel(t, r.category)}</Row>
+          <Row label={t("det.due")}>{t("det.tz", { date: fmt(r.dueDate) })}</Row>
+          <Row label={t("det.status")}>{t(`status.${st}` as Key)}</Row>
+          <Row label={t("det.notes")}>
+            {r.notes ? r.notes : <span className="text-on-surface-variant">{t("det.noNotes")}</span>}
+          </Row>
           {r.photoUrl && r.photoUrl.startsWith("http") ? (
-            <Row label="Photo">
+            <Row label={t("det.photo")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={r.photoUrl} alt={r.title} className="max-h-56 rounded-lg border border-outline-variant object-cover" />
             </Row>
           ) : null}
         </Card>
 
-        <Card title="Message that is sent">
+        <Card title={t("det.messageTitle")}>
           {r.message ? (
             <p className="whitespace-pre-wrap rounded-lg bg-surface-low p-3">{r.message}</p>
           ) : (
-            <p className="text-on-surface-variant">No custom message. A short default message is sent.</p>
+            <p className="text-on-surface-variant">{t("det.noMessage")}</p>
           )}
         </Card>
 
-        <Card title="Who is notified">
+        <Card title={t("det.whoTitle")}>
           <div className="flex gap-2">
             {r.useEmail && (
               <span className="flex items-center gap-1 rounded-full bg-secondary-container px-3 py-1 text-xs font-medium text-on-secondary-container">
-                <Mail size={13} /> Email
+                <Mail size={13} /> {t("channel.Email")}
               </span>
             )}
             {r.useSms && (
               <span className="flex items-center gap-1 rounded-full bg-secondary-container px-3 py-1 text-xs font-medium text-on-secondary-container">
-                <MessageSquare size={13} /> SMS
+                <MessageSquare size={13} /> {t("channel.SMS")}
               </span>
             )}
           </div>
           <ul className="divide-y divide-outline-variant">
             {people.map((p, i) => (
               <li key={i} className="py-2">
-                <p className="font-medium">Person {i + 1}</p>
+                <p className="font-medium">{t("det.person", { n: i + 1 })}</p>
                 {p.email ? <p className="break-all text-on-surface-variant">{p.email}</p> : null}
                 {p.phone ? <p className="text-on-surface-variant">{p.phone}</p> : null}
               </li>
             ))}
-            {people.length === 0 && <li className="py-2 text-on-surface-variant">No people added.</li>}
+            {people.length === 0 && <li className="py-2 text-on-surface-variant">{t("det.noPeople")}</li>}
           </ul>
         </Card>
 
-        <Card title="Reminder times">
-          <p className="text-on-surface-variant">You asked to be reminded: {rules.length ? rules.join(", ") : "no times set"}.</p>
+        <Card title={t("det.timesTitle")}>
+          <p className="text-on-surface-variant">
+            {t("det.asked", { list: rules.length ? rules.join("، ") : t("det.noTimesSet") })}
+          </p>
           <ul className="divide-y divide-outline-variant">
-            {jobs.map((j) => {
-              const c = jobChip[j.status] ?? jobChip.pending;
-              return (
-                <li key={String(j._id)} className="flex items-center justify-between gap-3 py-2">
-                  <div>
-                    <p className="font-medium">{j.label}</p>
-                    <p className="font-mono text-xs text-on-surface-variant">{fmt(j.sendAt)}</p>
-                  </div>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${c.cls}`}>{c.text}</span>
-                </li>
-              );
-            })}
-            {jobs.length === 0 && (
-              <li className="py-2 text-on-surface-variant">No upcoming reminder times. They have all passed.</li>
-            )}
+            {jobs.map((j) => (
+              <li key={String(j._id)} className="flex items-center justify-between gap-3 py-2">
+                <div>
+                  <p className="font-medium">{ruleLabelT(j.label, t)}</p>
+                  <p className="font-mono text-xs text-on-surface-variant">{fmt(j.sendAt)}</p>
+                </div>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${jobCls[j.status] ?? jobCls.pending}`}>
+                  {t(`job.${j.status in jobCls ? j.status : "pending"}` as Key)}
+                </span>
+              </li>
+            ))}
+            {jobs.length === 0 && <li className="py-2 text-on-surface-variant">{t("det.noUpcoming")}</li>}
           </ul>
         </Card>
       </div>
@@ -181,11 +185,9 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
 export default function ReminderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="mx-auto max-w-5xl">
-      <Suspense fallback={<p className="text-sm text-on-surface-variant">Loading...</p>}>
+      <Suspense fallback={<p className="text-sm text-on-surface-variant">...</p>}>
         <Content params={params} />
       </Suspense>
     </div>
   );
 }
-
-

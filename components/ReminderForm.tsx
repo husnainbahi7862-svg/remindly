@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail, MessageSquare, Plus, X } from "lucide-react";
 import PhotoUpload from "@/components/PhotoUpload";
+import { useT } from "@/lib/i18n/client";
+import { catLabel } from "@/lib/i18n";
 
 type Rule = { value: number; unit: "days" | "hours" | "minutes" };
 type Person = { email: string; phone: string };
@@ -48,6 +50,7 @@ function Label({ text, children }: { text: string; children: React.ReactNode }) 
 
 export default function ReminderForm({ initial }: { initial?: FormInitial }) {
   const router = useRouter();
+  const { t } = useT();
   const editing = Boolean(initial);
   const startPeople = initial && initial.people.length > 0 ? initial.people : [{ email: "", phone: "" }];
   const isCustom = Boolean(initial && !categories.includes(initial.category));
@@ -85,19 +88,19 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
     const finalCategory = category === "Other" ? custom.trim() : category;
 
     if (!finalCategory) {
-      setError("Please type your category name.");
+      setError(t("form.err.cat"));
       return;
     }
     if (!useEmail && !useSms) {
-      setError("Please choose Email, SMS or both.");
+      setError(t("form.err.channel"));
       return;
     }
     if (useEmail && !people.some((p) => p.email.trim())) {
-      setError("Please enter at least one email address.");
+      setError(t("form.err.email"));
       return;
     }
     if (useSms && !people.some((p) => p.phone.trim())) {
-      setError("Please enter at least one phone number.");
+      setError(t("form.err.phone"));
       return;
     }
 
@@ -123,62 +126,62 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
       });
       const out = await res.json();
       if (!res.ok) {
-        setError(out.message || "Something went wrong.");
+        setError(out.message || t("common.error"));
         setLoading(false);
         return;
       }
       router.push(editing ? `/reminders/${initial!.id}` : "/reminders");
       router.refresh();
     } catch {
-      setError("Could not reach the server.");
+      setError(t("rem.serverFail"));
       setLoading(false);
     }
   }
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
-      <Card title="1. Reminder details">
-        <Label text="Title">
-          <input required name="title" defaultValue={initial?.title} className={field} placeholder="e.g. Electricity bill" />
+      <Card title={t("form.card1")}>
+        <Label text={t("form.title")}>
+          <input required name="title" defaultValue={initial?.title} className={field} placeholder={t("form.titlePh")} />
         </Label>
-        <Label text="Notes (optional, only for you)">
-          <textarea rows={2} name="notes" defaultValue={initial?.notes} className={field} placeholder="Any extra detail for yourself" />
+        <Label text={t("form.notes")}>
+          <textarea rows={2} name="notes" defaultValue={initial?.notes} className={field} placeholder={t("form.notesPh")} />
         </Label>
       </Card>
 
-      <Card title="2. Date and category">
+      <Card title={t("form.card2")}>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Label text="Date">
+          <Label text={t("form.date")}>
             <input required name="date" type="date" defaultValue={initial?.date} className={field} />
           </Label>
-          <Label text="Time">
+          <Label text={t("form.time")}>
             <input name="time" type="time" defaultValue={initial?.time ?? "09:00"} className={field} />
           </Label>
-          <Label text="Category">
+          <Label text={t("form.category")}>
             <select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
               {categories.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {catLabel(t, c)}
                 </option>
               ))}
-              <option value="Other">Other (write your own)</option>
+              <option value="Other">{t("form.other")}</option>
             </select>
           </Label>
         </div>
         {category === "Other" && (
-          <Label text="Your category name">
+          <Label text={t("form.catName")}>
             <input
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               maxLength={30}
-              placeholder="e.g. Tuition, Warranty, Birthday"
+              placeholder={t("form.catPh")}
               className={`${field} max-w-sm`}
             />
           </Label>
         )}
       </Card>
 
-      <Card title="3. When to remind">
+      <Card title={t("form.card3")}>
         <div className="space-y-3">
           {rules.map((r, i) => (
             <div key={i} className="flex items-center gap-3">
@@ -194,17 +197,17 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
                 onChange={(e) => setRule(i, { unit: e.target.value as Rule["unit"] })}
                 className={`${field} max-w-32`}
               >
-                <option value="days">days</option>
-                <option value="hours">hours</option>
-                <option value="minutes">minutes</option>
+                <option value="days">{t("unit.days")}</option>
+                <option value="hours">{t("unit.hours")}</option>
+                <option value="minutes">{t("unit.minutes")}</option>
               </select>
-              <span className="text-sm text-on-surface-variant">before</span>
+              <span className="text-sm text-on-surface-variant">{t("form.before")}</span>
               {rules.length > 1 && (
                 <button
                   type="button"
                   onClick={() => setRules((p) => p.filter((_, idx) => idx !== i))}
                   className="text-on-surface-variant transition-colors hover:text-error"
-                  aria-label="Remove rule"
+                  aria-label={t("form.removeRule")}
                 >
                   <X size={16} />
                 </button>
@@ -217,11 +220,11 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
           onClick={() => setRules((p) => [...p, { value: 1, unit: "days" }])}
           className="flex items-center gap-1 text-sm font-medium text-secondary transition-colors hover:text-primary"
         >
-          <Plus size={16} /> Add another reminder time
+          <Plus size={16} /> {t("form.addTime")}
         </button>
       </Card>
 
-      <Card title="4. Who to notify">
+      <Card title={t("form.card4")}>
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
@@ -230,7 +233,7 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
               useEmail ? "border-secondary bg-secondary-container text-on-secondary-container" : "border-outline-variant"
             }`}
           >
-            <Mail size={16} /> Email
+            <Mail size={16} /> {t("channel.Email")}
           </button>
           <button
             type="button"
@@ -239,10 +242,10 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
               useSms ? "border-secondary bg-secondary-container text-on-secondary-container" : "border-outline-variant"
             }`}
           >
-            <MessageSquare size={16} /> SMS
+            <MessageSquare size={16} /> {t("channel.SMS")}
           </button>
         </div>
-        <Label text="How many people?">
+        <Label text={t("form.howMany")}>
           <select value={count} onChange={(e) => changeCount(Number(e.target.value))} className={`${field} max-w-32`}>
             {[1, 2, 3, 4, 5].map((n) => (
               <option key={n} value={n}>
@@ -257,18 +260,20 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
               {useEmail && (
                 <input
                   type="email"
+                  dir="ltr"
                   value={p.email}
                   onChange={(e) => setPerson(i, "email", e.target.value)}
-                  placeholder={`Person ${i + 1} email`}
+                  placeholder={t("form.personEmail", { n: i + 1 })}
                   className={field}
                 />
               )}
               {useSms && (
                 <input
                   type="tel"
+                  dir="ltr"
                   value={p.phone}
                   onChange={(e) => setPerson(i, "phone", e.target.value)}
-                  placeholder={`Person ${i + 1} phone (+92...)`}
+                  placeholder={t("form.personPhone", { n: i + 1 })}
                   className={field}
                 />
               )}
@@ -277,30 +282,28 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
         </div>
       </Card>
 
-      <Card title="5. Message to send">
-        <Label text="Write what everyone should read (optional)">
+      <Card title={t("form.card5")}>
+        <Label text={t("form.msgLabel")}>
           <textarea
             rows={4}
             maxLength={500}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             className={field}
-            placeholder="e.g. Please pay the school fee today before 5 pm."
+            placeholder={t("form.msgPh")}
           />
         </Label>
         <p className="flex justify-between gap-4 text-xs text-on-surface-variant">
-          <span>Everyone you chose above receives this text. If you leave it empty, a short default message is sent.</span>
+          <span>{t("form.msgHint")}</span>
           <span className="font-mono">{message.length}/500</span>
         </p>
       </Card>
 
-      <Card title="6. Photo (optional)"><PhotoUpload value={photo} onChange={setPhoto} /></Card>
+      <Card title={t("form.card6")}>
+        <PhotoUpload value={photo} onChange={setPhoto} />
+      </Card>
 
-      {editing && (
-        <p className="text-xs text-on-surface-variant">
-          When you save, the upcoming reminder times are set again. Reminders that were already sent stay in History.
-        </p>
-      )}
+      {editing && <p className="text-xs text-on-surface-variant">{t("form.editNote")}</p>}
 
       {error && <p className="rounded-lg bg-error-container px-4 py-3 text-sm text-error">{error}</p>}
 
@@ -309,17 +312,16 @@ export default function ReminderForm({ initial }: { initial?: FormInitial }) {
           href={editing ? `/reminders/${initial!.id}` : "/reminders"}
           className="rounded-lg border border-outline-variant px-4 py-2 text-sm transition-colors hover:bg-surface-low"
         >
-          Cancel
+          {t("common.cancel")}
         </Link>
         <button
           type="submit"
           disabled={loading}
           className="rounded-lg bg-secondary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary disabled:opacity-60"
         >
-          {loading ? "Saving..." : editing ? "Save Changes" : "Save Reminder"}
+          {loading ? t("common.saving") : editing ? t("form.saveChanges") : t("form.saveReminder")}
         </button>
       </div>
     </form>
   );
 }
-
